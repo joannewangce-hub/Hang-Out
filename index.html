@@ -1,0 +1,3788 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>旅遊行程甘特圖與大眾運輸連動規劃工具</title>
+  <style>
+    :root {
+      --bg-page: #eef3f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-muted: #e2e8f0;
+      --ink-primary: #0f172a;
+      --ink-secondary: #475569;
+      --ink-muted: #64748b;
+      --border-light: #e2e8f0;
+      --border-medium: #cbd5e1;
+      --brand: #0284c7;
+      --brand-dark: #0369a1;
+      --brand-soft: #e0f2fe;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --violet: #7c3aed;
+      --violet-soft: #f5f3ff;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 12px 28px rgba(15, 23, 42, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(2, 132, 199, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 88% 8%, rgba(79, 70, 229, 0.08) 0%, transparent 45%),
+        var(--bg-page);
+      color: var(--ink-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 18px 16px 64px;
+    }
+
+    /* 向量 SVG Icon 基礎樣式 */
+    .ic {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .ic-sm {
+      width: 14px;
+      height: 14px;
+    }
+
+    .ic-lg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .ic-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* 頂部導覽列 */
+    .topbar {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(203, 213, 225, 0.85);
+      border-radius: var(--radius-lg);
+      padding: 16px 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .brand-mark {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #0284c7 0%, #4f46e5 55%, #7c3aed 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 8px 18px rgba(79, 70, 229, 0.25);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .local-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid #a7f3d0;
+    }
+
+    .local-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+    }
+
+    .brand-sub {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(0.95);
+    }
+
+    .btn-gradient {
+      background: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.24);
+    }
+
+    .btn-gradient:hover:not(:disabled) {
+      filter: brightness(0.96);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #059669 0%, #0284c7 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.22);
+    }
+
+    .btn-emerald:hover:not(:disabled) {
+      filter: brightness(0.96);
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--ink-primary);
+      border-color: var(--border-medium);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: #94a3b8;
+    }
+
+    .btn-soft-amber {
+      background: var(--amber-soft);
+      color: #b45309;
+      border-color: #fde68a;
+    }
+
+    .btn-soft-amber:hover:not(:disabled) {
+      background: #fef3c7;
+    }
+
+    .btn-soft-rose {
+      background: var(--rose-soft);
+      color: var(--rose);
+      border-color: #fecdd3;
+    }
+
+    .btn-soft-rose:hover:not(:disabled) {
+      background: #ffe4e6;
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    /* 系統通知列 */
+    .notice {
+      display: none;
+      margin-bottom: 14px;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid #bae6fd;
+      background: var(--brand-soft);
+      color: #0c4a6e;
+      font-size: 13px;
+      font-weight: 500;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .notice.show {
+      display: flex;
+    }
+
+    .notice.success {
+      background: var(--emerald-soft);
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+
+    .notice.warning {
+      background: var(--amber-soft);
+      border-color: #fde68a;
+      color: #92400e;
+    }
+
+    .notice.error {
+      background: var(--rose-soft);
+      border-color: #fecdd3;
+      color: #9f1239;
+    }
+
+    /* 卡片容器 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 18px 22px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-title-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 700;
+    }
+
+    .card-desc {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    /* 表單網格 */
+    .grid-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .field-input, .field-select, .field-textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-medium);
+      background: #ffffff;
+      color: var(--ink-primary);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .field-input:focus, .field-select:focus, .field-textarea:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+    }
+
+    /* 天數頁籤與 KPI */
+    .day-switcher-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .day-tabs {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      max-width: 100%;
+    }
+
+    .day-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .day-tab:hover {
+      background: var(--bg-muted);
+      color: var(--ink-primary);
+    }
+
+    .day-tab.active {
+      background: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.25);
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(112px, 1fr));
+      gap: 8px;
+    }
+
+    .kpi {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: 11px;
+      padding: 8px 11px;
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .kpi-num {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    /* 漸進式揭露：每日命名摺疊區 */
+    .collapsible-panel {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .collapsible-panel.collapsed {
+      display: none;
+    }
+
+    .day-naming-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px;
+    }
+
+    .day-name-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .day-name-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .day-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--brand-dark);
+      background: var(--brand-soft);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    /* 甘特圖刻度與連動工具列 */
+    .gantt-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+    }
+
+    .gantt-control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-medium);
+      background: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-pill.active {
+      background: var(--indigo-soft);
+      border-color: #a5b4fc;
+      color: var(--indigo);
+    }
+
+    .gantt-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+    }
+
+    .legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-light);
+      background: #ffffff;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .conflict-alert {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--rose-soft);
+      border: 1px solid #fecdd3;
+      color: #9f1239;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .conflict-alert.show {
+      display: block;
+    }
+
+    /* 甘特圖主體與高密度刻度尺（06:00 - 24:00） */
+    .gantt-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-md);
+      background: #ffffff;
+      position: relative;
+    }
+
+    .gantt-board {
+      position: relative;
+      width: 100%;
+    }
+
+    .gantt-header {
+      display: flex;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-medium);
+      position: sticky;
+      top: 0;
+      z-index: 12;
+    }
+
+    .gantt-sidebar-head {
+      width: 250px;
+      flex-shrink: 0;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      border-right: 1px solid var(--border-medium);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .gantt-ruler-wrap {
+      flex: 1;
+      position: relative;
+      height: 44px;
+    }
+
+    .gantt-hour-slot {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-right: 1px solid var(--border-medium);
+      padding: 3px 0 0 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      user-select: none;
+    }
+
+    .gantt-subtick {
+      position: absolute;
+      bottom: 0;
+      width: 1px;
+      pointer-events: none;
+    }
+
+    .gantt-subtick.tick-5 {
+      height: 5px;
+      background: #cbd5e1;
+    }
+
+    .gantt-subtick.tick-15 {
+      height: 9px;
+      background: #94a3b8;
+    }
+
+    .gantt-subtick.tick-30 {
+      height: 14px;
+      background: #475569;
+    }
+
+    .gantt-day-row {
+      display: flex;
+      border-bottom: 1px solid var(--border-light);
+      position: relative;
+    }
+
+    .gantt-day-row:last-child {
+      border-bottom: none;
+    }
+
+    .gantt-sidebar-cell {
+      width: 250px;
+      flex-shrink: 0;
+      padding: 12px;
+      background: #fafbfd;
+      border-right: 1px solid var(--border-medium);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .gantt-day-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .gantt-day-theme {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--indigo);
+      background: var(--indigo-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .gantt-day-note {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      margin-top: 4px;
+    }
+
+    .gantt-track-area {
+      position: relative;
+      flex: 1;
+      background: #ffffff;
+    }
+
+    .gantt-bg-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      pointer-events: none;
+    }
+
+    .gantt-bg-line.line-60 {
+      background: #cbd5e1;
+    }
+
+    .gantt-bg-line.line-30 {
+      background: #e2e8f0;
+      border-right: 1px dashed #e2e8f0;
+    }
+
+    .gantt-bg-line.line-15 {
+      background: #f1f5f9;
+    }
+
+    /* 拖曳即時吸附對齊線與時間提示氣泡 */
+    .snap-guide-line {
+      display: none;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #ef4444;
+      z-index: 90;
+      pointer-events: none;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
+    }
+
+    .snap-guide-line.active {
+      display: block;
+    }
+
+    .drag-readout-tooltip {
+      display: none;
+      position: fixed;
+      z-index: 95;
+      pointer-events: none;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--shadow-md);
+      white-space: nowrap;
+      line-height: 1.4;
+    }
+
+    .drag-readout-tooltip.active {
+      display: block;
+    }
+
+    /* 甘特圖行程區塊 */
+    .gantt-event {
+      position: absolute;
+      top: 10px;
+      border-radius: 10px;
+      border: 1.5px solid transparent;
+      padding: 6px 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      overflow: hidden;
+      z-index: 6;
+      transition: box-shadow 0.12s ease;
+    }
+
+    .gantt-event:hover {
+      z-index: 16;
+      box-shadow: var(--shadow-md);
+    }
+
+    .gantt-event.dragging {
+      cursor: grabbing;
+      z-index: 35;
+      box-shadow: var(--shadow-md);
+      opacity: 0.96;
+    }
+
+    .gantt-event.cascade-preview {
+      outline: 2px dashed #4f46e5;
+      outline-offset: 1px;
+    }
+
+    .gantt-event.conflict {
+      border-color: var(--rose) !important;
+      box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.28);
+    }
+
+    .gantt-event-top {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gantt-seq-badge {
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--ink-primary);
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .gantt-event-sub {
+      font-size: 10.5px;
+      opacity: 0.92;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .edge-handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 8px;
+      cursor: ew-resize;
+      background: rgba(15, 23, 42, 0.06);
+      transition: background 0.12s ease;
+    }
+
+    .edge-handle.left {
+      left: 0;
+      border-radius: 9px 0 0 9px;
+    }
+
+    .edge-handle.right {
+      right: 0;
+      border-radius: 0 9px 9px 0;
+    }
+
+    .edge-handle:hover {
+      background: rgba(15, 23, 42, 0.24);
+    }
+
+    /* 甘特圖站間大眾運輸連接標記 */
+    .gantt-transit-leg {
+      position: absolute;
+      top: 24px;
+      height: 46px;
+      border-radius: 8px;
+      border: 1px dashed #0284c7;
+      background: rgba(224, 242, 254, 0.82);
+      color: #0369a1;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 0 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      z-index: 5;
+    }
+
+    .gantt-transit-leg:hover {
+      background: #bae6fd;
+      z-index: 20;
+    }
+
+    /* 類別顏色 */
+    .cat-景點 { background: #ecfdf5; border-color: #10b981; color: #064e3b; }
+    .cat-美食 { background: #fffbeb; border-color: #f59e0b; color: #78350f; }
+    .cat-文化 { background: #eef2ff; border-color: #6366f1; color: #312e81; }
+    .cat-購物 { background: #f5f3ff; border-color: #8b5cf6; color: #4c1d95; }
+    .cat-交通 { background: #e0f2fe; border-color: #0ea5e9; color: #0c4a6e; }
+
+    .badge-景點 { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .badge-美食 { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .badge-文化 { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
+    .badge-購物 { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+    .badge-交通 { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+
+    /* 順路流程與站點級大眾運輸建議清單 */
+    .day-block {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+      margin-bottom: 14px;
+    }
+
+    .day-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .day-block-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 11px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .day-block-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .day-block-sub {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    .stop-row {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stop-row.conflict {
+      border-color: var(--rose);
+      background: #fffafa;
+    }
+
+    .stop-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .stop-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--ink-primary);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+    }
+
+    .stop-title {
+      margin: 5px 0 3px;
+      font-size: 14.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stop-station-line {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .stop-station-line span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stop-note {
+      margin-top: 5px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .transit-card {
+      margin: 9px 0 9px 18px;
+      padding: 12px 15px;
+      border-left: 3px solid var(--brand);
+      border-top: 1px solid #bae6fd;
+      border-right: 1px solid #bae6fd;
+      border-bottom: 1px solid #bae6fd;
+      border-radius: 0 var(--radius-md) var(--radius-md) var(--radius-md);
+      background: linear-gradient(180deg, #f0f9ff 0%, #f8fcff 100%);
+    }
+
+    .transit-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+
+    .transit-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--brand);
+      color: #ffffff;
+    }
+
+    .transit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 6px 14px;
+      font-size: 12.5px;
+      color: #1e293b;
+    }
+
+    .transit-tips {
+      margin: 7px 0 0;
+      padding-left: 18px;
+      font-size: 12px;
+      color: #334155;
+    }
+
+    .transit-tips li {
+      margin-bottom: 2px;
+    }
+
+    .override-box {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #7dd3fc;
+    }
+
+    .override-box.open {
+      display: block;
+    }
+
+    /* 彈窗 Modal */
+    .modal-wrap {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(3px);
+      z-index: 70;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-wrap.show {
+      display: flex;
+    }
+
+    .modal-dialog {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow-md);
+      width: 100%;
+      max-width: 650px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal-hd {
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: #ffffff;
+      z-index: 2;
+    }
+
+    .modal-hd h3 {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-bd {
+      padding: 18px 20px;
+    }
+
+    .modal-ft {
+      padding: 13px 20px;
+      border-top: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* A4 統整甘特圖列印專區（畫面中隱藏，一鍵輸出 A4 時切換為 A4 排版） */
+    .a4-print-sheet {
+      display: none;
+    }
+
+    .a4-sheet-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+
+    .a4-sheet-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .a4-sheet-meta {
+      font-size: 10.5px;
+      color: #475569;
+      text-align: right;
+    }
+
+    .a4-day-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      background: #ffffff;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .a4-day-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .a4-gantt-track {
+      position: relative;
+      height: 44px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f8fafc;
+      overflow: hidden;
+      margin-bottom: 7px;
+    }
+
+    .a4-gantt-hour {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-right: 1px dashed #cbd5e1;
+      font-size: 8.5px;
+      color: #64748b;
+      padding: 1px 2px;
+    }
+
+    .a4-gantt-bar {
+      position: absolute;
+      top: 13px;
+      height: 26px;
+      border-radius: 5px;
+      border: 1px solid #0f172a;
+      padding: 2px 5px;
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 1.15;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .a4-gantt-transit {
+      position: absolute;
+      top: 17px;
+      height: 18px;
+      border-radius: 4px;
+      background: #e0f2fe;
+      border: 1px dashed #0284c7;
+      color: #0369a1;
+      font-size: 8px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .a4-summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10px;
+    }
+
+    .a4-summary-table th,
+    .a4-summary-table td {
+      border: 1px solid #cbd5e1;
+      padding: 4px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .a4-summary-table th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .container, .no-print, .snap-guide-line, .drag-readout-tooltip, .modal-wrap {
+        display: none !important;
+      }
+      .a4-print-sheet {
+        display: block !important;
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .kpis {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .gantt-sidebar-head, .gantt-sidebar-cell {
+        width: 175px;
+      }
+      .transit-card {
+        margin-left: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 拖曳即時吸附對齊線與時間／連動提示氣泡 -->
+  <div id="snapGuideLine" class="snap-guide-line"></div>
+  <div id="dragReadout" class="drag-readout-tooltip"></div>
+
+  <!-- 一鍵輸出 A4 統整甘特圖專區（僅列印時顯示，內容即時同步） -->
+  <section id="a4PrintSheet" class="a4-print-sheet" aria-hidden="true"></section>
+
+  <div class="container">
+    <!-- 頂部導覽 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg class="ic-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="6" r="2.5"></circle>
+            <circle cx="18" cy="18" r="2.5"></circle>
+            <path d="M8.5 6H14a4 4 0 0 1 4 4v5.5"></path>
+            <path d="M6 8.5V14a4 4 0 0 0 4 4h5.5"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">
+            <span>旅遊行程甘特圖與大眾運輸連動規劃</span>
+            <span class="local-badge"><span class="local-dot"></span>本機自動儲存 · 無需經緯度</span>
+          </h1>
+          <p class="brand-sub">每日行程命名 · 06:00–24:00 刻度拖拉 · 依交通時間自動順延／緊湊連動 · 一鍵輸出 A4 統整甘特圖</p>
+        </div>
+      </div>
+
+      <div class="btn-row no-print">
+        <button type="button" class="btn btn-emerald" onclick="exportConsolidatedA4()">
+          <span id="btnIcA4"></span><span>一鍵輸出 A4 甘特圖</span>
+        </button>
+        <button type="button" class="btn btn-primary" onclick="openStopModalNew()">
+          <span id="btnIcAddStop"></span><span>新增景點／站點</span>
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="addDay()">
+          <span id="btnIcAddDay"></span><span>新增一天</span>
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="loadSampleData()">
+          <span id="btnIcSample"></span><span>載入範例</span>
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="exportJson()">
+          <span id="btnIcExport"></span><span>匯出 JSON</span>
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="triggerImportJson()">
+          <span id="btnIcImport"></span><span>匯入 JSON</span>
+        </button>
+        <input id="importJsonInput" type="file" accept=".json,application/json" style="display:none" />
+      </div>
+    </header>
+
+    <!-- 系統通知列 -->
+    <div id="noticeBar" class="notice" role="status">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span id="noticeIcon"></span>
+        <span id="noticeText"></span>
+      </div>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="hideNotice()">關閉</button>
+    </div>
+
+    <!-- 1. 旅遊總設定、天數切換、KPI 與漸進式展開的每日命名 -->
+    <section class="card">
+      <div class="grid-meta">
+        <div class="field">
+          <label class="field-label" for="tripTitleInput"><span id="lblIcTrip"></span><span>旅遊總名稱</span></label>
+          <input id="tripTitleInput" type="text" class="field-input" placeholder="例如：台北雙北山海與都會慢旅" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="startDateInput"><span id="lblIcCalendar"></span><span>出發日期</span></label>
+          <input id="startDateInput" type="date" class="field-input" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="defaultStartInput"><span id="lblIcClock"></span><span>每日預設出發時間</span></label>
+          <input id="defaultStartInput" type="time" class="field-input" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="viewScopeSelect"><span id="lblIcScope"></span><span>顯示天數範圍</span></label>
+          <select id="viewScopeSelect" class="field-select" onchange="changeViewScope(this.value)">
+            <option value="all">全部天數總覽</option>
+            <option value="single">僅顯示選定單日</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="day-switcher-row">
+        <div id="dayTabs" class="day-tabs no-print"></div>
+
+        <div class="kpis">
+          <div class="kpi">
+            <div class="kpi-top"><span id="kpiIcStops"></span><span>景點／站點</span></div>
+            <div id="kpiStopCount" class="kpi-num">0 站</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top"><span id="kpiIcRoute"></span><span>預估總里程</span></div>
+            <div id="kpiDist" class="kpi-num">0.0 km</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top"><span id="kpiIcTransit"></span><span>大眾運輸總時</span></div>
+            <div id="kpiTransit" class="kpi-num">0 分</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top"><span id="kpiIcConflict"></span><span>時間重疊衝突</span></div>
+            <div id="kpiConflict" class="kpi-num">0 處</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 每日行程命名（漸進式揭露：預設展開，可一鍵收合保持版面精簡） -->
+      <div class="card-head" style="margin-top:16px; margin-bottom:6px;">
+        <div class="card-title-wrap">
+          <span class="ic-badge" style="background:var(--indigo-soft); color:var(--indigo);" id="secIcDayName"></span>
+          <div>
+            <h2 class="card-title" style="font-size:15px;">每日行程命名與主題設定</h2>
+            <p class="card-desc">為每一天命名並設定主題標籤與備註，會同步顯示於頁籤、甘特圖與 A4 統整輸出。</p>
+          </div>
+        </div>
+        <button id="toggleDayNamingBtn" type="button" class="btn btn-sm btn-secondary no-print" onclick="toggleDayNamingPanel()">
+          收合命名設定
+        </button>
+      </div>
+      <div id="dayNamingPanel" class="collapsible-panel">
+        <div id="dayNamingGrid" class="day-naming-grid"></div>
+      </div>
+    </section>
+
+    <!-- 2. 精準刻度互動甘特圖（06:00 - 24:00） -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title-wrap">
+          <span class="ic-badge" style="background:var(--brand-soft); color:var(--brand-dark);" id="secIcGantt"></span>
+          <div>
+            <h2 class="card-title">精準刻度行程甘特圖（06:00 – 24:00）</h2>
+            <p class="card-desc">
+              拖曳區塊平移或拖曳左／右邊緣拉長、縮短停留時間時，若影響後續景點，將自動依據「前一站結束時間 + 交通時間」順延下一個景點。
+            </p>
+          </div>
+        </div>
+        <div class="gantt-legend">
+          <span class="legend-pill"><span class="legend-dot" style="background:#10b981"></span>景點</span>
+          <span class="legend-pill"><span class="legend-dot" style="background:#f59e0b"></span>美食</span>
+          <span class="legend-pill"><span class="legend-dot" style="background:#6366f1"></span>文化</span>
+          <span class="legend-pill"><span class="legend-dot" style="background:#8b5cf6"></span>購物</span>
+          <span class="legend-pill"><span class="legend-dot" style="background:#0ea5e9"></span>交通</span>
+        </div>
+      </div>
+
+      <!-- 刻度吸附、連鎖順延／緊湊與縮放控制 -->
+      <div class="gantt-controls no-print">
+        <div class="gantt-control-group">
+          <span class="field-label"><span id="ctlIcRuler"></span><span>刻度吸附：</span></span>
+          <select id="snapSelect" class="field-select" style="width:auto; padding:5px 10px;" onchange="changeSnapInterval(this.value)">
+            <option value="5">5 分鐘精準刻度</option>
+            <option value="10">10 分鐘刻度</option>
+            <option value="15" selected>15 分鐘刻度</option>
+            <option value="30">30 分鐘半點</option>
+            <option value="0">自由刻度（1 分鐘）</option>
+          </select>
+
+          <span class="field-label" style="margin-left:4px;"><span id="ctlIcZoom"></span><span>刻度寬度：</span></span>
+          <select id="zoomSelect" class="field-select" style="width:auto; padding:5px 10px;" onchange="changeZoomScale(this.value)">
+            <option value="1">1x 標準</option>
+            <option value="1.35" selected>1.35x 精細</option>
+            <option value="1.75">1.75x 展開</option>
+            <option value="2.2">2.2x 超精準</option>
+          </select>
+
+          <span class="field-label" style="margin-left:4px;"><span id="ctlIcHeight"></span><span>列高：</span></span>
+          <select id="rowHeightSelect" class="field-select" style="width:auto; padding:5px 10px;" onchange="changeRowHeight(this.value)">
+            <option value="compact">緊湊</option>
+            <option value="normal" selected>標準</option>
+            <option value="spacious">寬敞</option>
+          </select>
+
+          <button id="cascadeToggleBtn" type="button" class="toggle-pill active" onclick="toggleCascadeShift()" title="拖曳或拉長景點時，後續景點依交通時間自動往後順延">
+            <span id="ctlIcCascade"></span><span>交通連動順延：開啟</span>
+          </button>
+
+          <button id="rippleToggleBtn" type="button" class="toggle-pill" onclick="toggleAutoRipple()" title="縮短景點時間或提前移動時，後續景點是否自動往前緊湊靠攏（保留交通時間）">
+            <span id="ctlIcRipple"></span><span>自動緊湊對齊：關閉</span>
+          </button>
+        </div>
+
+        <div style="color:#475569; font-size:12px;">
+          按住 <kbd style="background:#e2e8f0; padding:1px 5px; border-radius:4px;">Shift</kbd> 拖曳可暫時以 5 分鐘微調
+        </div>
+      </div>
+
+      <div id="conflictAlert" class="conflict-alert"></div>
+
+      <div class="gantt-scroll" id="ganttScrollContainer">
+        <div id="ganttBoard" class="gantt-board"></div>
+      </div>
+    </section>
+
+    <!-- 3. 順路最佳化與站點級大眾運輸 / 車站專業建議 -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title-wrap">
+          <span class="ic-badge" style="background:var(--emerald-soft); color:var(--emerald);" id="secIcTransit"></span>
+          <div>
+            <h2 class="card-title">順路流程與大眾運輸 / 車站專業建議</h2>
+            <p class="card-desc">
+              呈現每日行程命名、相鄰景點的大眾運輸工具推薦、上下車站點、轉乘提醒與預估交通時間（分鐘），支援單段自訂與一鍵順路最佳化。
+            </p>
+          </div>
+        </div>
+        <div class="btn-row no-print">
+          <button id="undoBtn" type="button" class="btn btn-soft-amber" onclick="undoRouteAction()" disabled>
+            <span id="btnIcUndo"></span><span>復原上一步</span>
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="retimeByTransit()">
+            <span id="btnIcRetime"></span><span>依交通時間重排</span>
+          </button>
+          <button type="button" class="btn btn-gradient" onclick="optimizeRoute()">
+            <span id="btnIcOptimize"></span><span>最佳化順路順序</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="flowContainer"></div>
+    </section>
+  </div>
+
+  <!-- 新增 / 編輯景點彈窗（不含經緯度） -->
+  <div id="stopModal" class="modal-wrap" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <div class="modal-hd">
+        <h3><span id="modalIcStop"></span><span id="stopModalTitleText">新增景點／站點</span></h3>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="closeStopModal()">✕</button>
+      </div>
+      <form id="stopForm" onsubmit="saveStopFromModal(event)" class="modal-bd">
+        <input type="hidden" id="stopEditId" />
+
+        <div class="grid-meta" style="margin-bottom:12px;">
+          <div class="field">
+            <label class="field-label" for="stopDayInput">所屬天數</label>
+            <select id="stopDayInput" class="field-select"></select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="stopCategoryInput">類別</label>
+            <select id="stopCategoryInput" class="field-select">
+              <option value="景點">景點</option>
+              <option value="美食">美食</option>
+              <option value="文化">文化</option>
+              <option value="購物">購物</option>
+              <option value="交通">交通</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-meta" style="margin-bottom:12px;">
+          <div class="field">
+            <label class="field-label" for="stopNameInput">景點／站點名稱 *</label>
+            <input id="stopNameInput" type="text" class="field-input" required placeholder="例如：中正紀念堂、松菸文創園區" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="stopAreaInput">區域／商圈關鍵字</label>
+            <input id="stopAreaInput" type="text" class="field-input" placeholder="例如：中正區、信義區、淡水、九份" />
+          </div>
+        </div>
+
+        <div class="grid-meta" style="margin-bottom:12px;">
+          <div class="field">
+            <label class="field-label" for="stopStartInput">開始時間（06:00–24:00）*</label>
+            <input id="stopStartInput" type="time" class="field-input" required onchange="syncModalEndTime()" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="stopDurationInput">停留時長（分鐘）*</label>
+            <input id="stopDurationInput" type="number" class="field-input" min="5" max="900" step="5" value="90" required onchange="syncModalEndTime()" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="stopEndInput">結束時間（自動換算）</label>
+            <input id="stopEndInput" type="time" class="field-input" readonly style="background:#f8fafc" />
+          </div>
+        </div>
+
+        <div class="grid-meta" style="margin-bottom:12px;">
+          <div class="field">
+            <label class="field-label" for="stopOriginStationInput">最近車站／上下車站點</label>
+            <input id="stopOriginStationInput" type="text" class="field-input" placeholder="例如：捷運中正紀念堂站、台北車站" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="stopDestStationInput">抵達／出口或接駁站牌</label>
+            <input id="stopDestStationInput" type="text" class="field-input" placeholder="例如：5號出口步行6分、市府轉運站" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="stopNotesInput">備註／預約或乘車提醒</label>
+          <textarea id="stopNotesInput" rows="2" class="field-textarea" placeholder="例如：留意場館休館日、末班車時間或熱門時段..."></textarea>
+        </div>
+
+        <div class="modal-ft" style="margin:18px -20px -18px; border-radius:0 0 16px 16px;">
+          <button id="deleteStopModalBtn" type="button" class="btn btn-soft-rose" onclick="deleteFromModal()" style="display:none">刪除此站點</button>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button type="button" class="btn btn-secondary" onclick="closeStopModal()">取消</button>
+            <button type="submit" class="btn btn-primary">儲存站點</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 站間大眾運輸詳情彈窗 -->
+  <div id="transitDetailModal" class="modal-wrap" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <div class="modal-hd">
+        <h3><span id="modalIcTransit"></span><span id="transitDetailTitle">站間大眾運輸與車站建議</span></h3>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="closeTransitDetailModal()">✕</button>
+      </div>
+      <div id="transitDetailBody" class="modal-bd"></div>
+      <div class="modal-ft">
+        <span style="font-size:12px; color:#64748b;">可在下方順路清單點擊「自訂交通」修改路線與時間</span>
+        <button type="button" class="btn btn-primary btn-sm" onclick="closeTransitDetailModal()">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'travel_gantt_cascade_icon_v1';
+    const START_MIN = 6 * 60;   // 06:00
+    const END_MIN = 24 * 60;     // 24:00
+    const TOTAL_MIN = END_MIN - START_MIN; // 1080 分鐘
+
+    const TRANSIT_TYPE_OPTIONS = [
+      { value: 'auto', label: '智慧自動推薦' },
+      { value: 'metro', label: '捷運 / 地鐵' },
+      { value: 'rail', label: '台鐵 / 高鐵 / JR / 鐵路' },
+      { value: 'bus', label: '公車 / 客運' },
+      { value: 'walk', label: '步行' },
+      { value: 'transfer_shuttle', label: '轉乘 / 輕軌 / 渡輪 / 接駁' }
+    ];
+
+    /**
+     * 精美的向量 SVG Icon 系統
+     */
+    const SVG_ICONS = {
+      a4Print: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>`,
+      plus: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>`,
+      calendarPlus: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/></svg>`,
+      calendar: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`,
+      sparkles: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>`,
+      download: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
+      upload: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`,
+      undo: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>`,
+      clock: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>`,
+      ruler: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>`,
+      zoom: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>`,
+      rows: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></svg>`,
+      cascade: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h8"/><path d="M8 12h8"/><path d="M12 18h8"/><polyline points="17 15 20 18 17 21"/></svg>`,
+      ripple: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><polyline points="10 7 5 12 10 17"/><path d="M15 7l5 5-5 5"/></svg>`,
+      compass: `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`,
+      gantt: `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="11" height="4" rx="1"/><rect x="8" y="11" width="13" height="4" rx="1"/><rect x="5" y="17" width="10" height="4" rx="1"/></svg>`,
+      station: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14" rx="2"/><path d="M4 11h16"/><path d="M8 17l-2 4"/><path d="M16 17l2 4"/><circle cx="8.5" cy="14.5" r="1"/><circle cx="15.5" cy="14.5" r="1"/></svg>`,
+      metro: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 13h14"/><path d="M8 21l2-3"/><path d="M16 21l-2-3"/><circle cx="9" cy="16" r="1"/><circle cx="15" cy="16" r="1"/></svg>`,
+      rail: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18V6a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v12"/><path d="M6 13h12"/><path d="M7 21l2-3"/><path d="M17 21l-2-3"/><path d="M9 7h6"/></svg>`,
+      bus: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M3 12h18"/><path d="M7 17v3"/><path d="M17 17v3"/><circle cx="7.5" cy="14.5" r="1"/><circle cx="16.5" cy="14.5" r="1"/></svg>`,
+      walk: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m10 17 1-5 3 2v5"/><path d="m7 12 4-2 2 2 3-1"/></svg>`,
+      transfer: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
+      pin: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`,
+      tag: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l10 10 10-10L12 2Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>`,
+      alert: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+      info: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
+      spots: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-7-5.35-7-12a7 7 0 0 1 14 0c0 6.65-7 12-7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg>`,
+      distance: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h5a3 3 0 0 0 3-3V8a3 3 0 0 1 3-3h0"/></svg>`,
+      edit: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg>`,
+      trash: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
+      arrowUp: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>`,
+      arrowDown: `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`
+    };
+
+    function getCategoryIcon(category) {
+      const map = {
+        '景點': SVG_ICONS.spots,
+        '美食': `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>`,
+        '文化': `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 10h6"/><path d="M9 14h6"/></svg>`,
+        '購物': `<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`,
+        '交通': SVG_ICONS.station
+      };
+      return map[category] || SVG_ICONS.spots;
+    }
+
+    function getTransitModeIcon(mode) {
+      const map = {
+        metro: SVG_ICONS.metro,
+        rail: SVG_ICONS.rail,
+        bus: SVG_ICONS.bus,
+        walk: SVG_ICONS.walk,
+        transfer_shuttle: SVG_ICONS.transfer
+      };
+      return map[mode] || SVG_ICONS.transfer;
+    }
+
+    function mountStaticIcons() {
+      const bindings = {
+        btnIcA4: SVG_ICONS.a4Print,
+        btnIcAddStop: SVG_ICONS.plus,
+        btnIcAddDay: SVG_ICONS.calendarPlus,
+        btnIcSample: SVG_ICONS.sparkles,
+        btnIcExport: SVG_ICONS.download,
+        btnIcImport: SVG_ICONS.upload,
+        lblIcTrip: SVG_ICONS.compass,
+        lblIcCalendar: SVG_ICONS.calendar,
+        lblIcClock: SVG_ICONS.clock,
+        lblIcScope: SVG_ICONS.rows,
+        kpiIcStops: SVG_ICONS.spots,
+        kpiIcRoute: SVG_ICONS.distance,
+        kpiIcTransit: SVG_ICONS.metro,
+        kpiIcConflict: SVG_ICONS.alert,
+        secIcDayName: SVG_ICONS.tag,
+        secIcGantt: SVG_ICONS.gantt,
+        secIcTransit: SVG_ICONS.station,
+        ctlIcRuler: SVG_ICONS.ruler,
+        ctlIcZoom: SVG_ICONS.zoom,
+        ctlIcHeight: SVG_ICONS.rows,
+        ctlIcCascade: SVG_ICONS.cascade,
+        ctlIcRipple: SVG_ICONS.ripple,
+        btnIcUndo: SVG_ICONS.undo,
+        btnIcRetime: SVG_ICONS.clock,
+        btnIcOptimize: SVG_ICONS.sparkles,
+        modalIcStop: SVG_ICONS.spots,
+        modalIcTransit: SVG_ICONS.station
+      };
+      for (const [id, svg] of Object.entries(bindings)) {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = svg;
+      }
+    }
+
+    function todayIsoDate() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function defaultDayTitle(n) {
+      const list = ['舊城歷史與水岸漫步', '山城鐵道與在地風味', '都會地標與藝文探索'];
+      return list[n - 1] || `第 ${n} 天精選行程`;
+    }
+
+    function defaultDayTag(n) {
+      const list = ['捷運＋步行順遊', '鐵道／公車轉乘', '市區精華串聯'];
+      return list[n - 1] || '順路大眾運輸';
+    }
+
+    function defaultDayNote(n) {
+      const list = [
+        '上午安排老街與文化景點，下午銜接河岸或商圈，留意尖峰與回程班距。',
+        '善用軌道或幹線公車前往郊區／山城，預留轉乘與候車緩衝時間。',
+        '集中市區重點站點，下午預留充足時間前往車站或機場。'
+      ];
+      return list[n - 1] || '依站點鄰近度安排順路移動與休息時間。';
+    }
+
+    /**
+     * 範例行程（無經緯度欄位，聚焦區域／商圈與車站／大眾運輸）
+     */
+    function createSampleState() {
+      return {
+        title: '台北雙北山海與都會慢旅三日遊',
+        startDate: todayIsoDate(),
+        defaultStartTime: '08:30',
+        activeDay: 1,
+        viewScope: 'all', // 'all' | 'single'
+        snapInterval: 15, // 5, 10, 15, 30, 0
+        zoomScale: 1.35,  // 1, 1.35, 1.75, 2.2
+        rowHeightMode: 'normal', // 'compact' | 'normal' | 'spacious'
+        cascadeShift: true, // 拖曳或拉長時，後續景點依交通時間自動往後順延
+        autoRipple: false,  // 縮短時是否自動往前緊湊對齊
+        dayNamingOpen: true,
+        undoStack: null,
+        days: [
+          {
+            dayNumber: 1,
+            title: '舊城歷史與水岸漫步',
+            themeTag: '捷運＋步行順遊',
+            note: '大稻埕老街 → 華山藝文 → 永康商圈 → 大稻埕碼頭夕陽，拉長任一站時間將自動連動後續時段'
+          },
+          {
+            dayNumber: 2,
+            title: '山城鐵道與在地風味',
+            themeTag: '台鐵／公車轉乘',
+            note: '由台北車站搭乘鐵道與山城接駁，晚間返回中山商圈用餐，留意班次時間'
+          },
+          {
+            dayNumber: 3,
+            title: '都會地標與藝文探索',
+            themeTag: '信義商圈＋轉運返程',
+            note: '上午信義地標與百貨午餐，下午返回台北車站準備返程'
+          }
+        ],
+        transitOverrides: {},
+        stops: [
+          {
+            id: 's-101',
+            day: 1,
+            name: '大稻埕迪化街老街',
+            area: '大同區',
+            startTime: '08:30',
+            durationMin: 120,
+            endTime: '10:30',
+            category: '文化',
+            nearStation: '捷運北門站 / 大橋頭站',
+            arriveStation: '迪化街商圈',
+            notes: '早晨逛南北貨與老街建築較舒適'
+          },
+          {
+            id: 's-102',
+            day: 1,
+            name: '華山1914文創園區',
+            area: '中正區',
+            startTime: '11:00',
+            durationMin: 120,
+            endTime: '13:00',
+            category: '文化',
+            nearStation: '捷運忠孝新生站',
+            arriveStation: '1號出口步行約 4 分鐘',
+            notes: '可安排展演與午間用餐'
+          },
+          {
+            id: 's-103',
+            day: 1,
+            name: '永康街美食商圈',
+            area: '大安區',
+            startTime: '13:30',
+            durationMin: 90,
+            endTime: '15:00',
+            category: '美食',
+            nearStation: '捷運東門站',
+            arriveStation: '5號出口步行約 3 分鐘',
+            notes: '品嚐牛肉麵、甜點與茶飲'
+          },
+          {
+            id: 's-104',
+            day: 1,
+            name: '大稻埕碼頭夕陽市集',
+            area: '大同區',
+            startTime: '16:15',
+            durationMin: 135,
+            endTime: '18:30',
+            category: '景點',
+            nearStation: '捷運北門站 / 雙連站',
+            arriveStation: '大稻埕碼頭水門',
+            notes: '傍晚欣賞河岸夕陽與微風散步'
+          },
+          {
+            id: 's-201',
+            day: 2,
+            name: '台北車站出發與早餐',
+            area: '中正區',
+            startTime: '08:00',
+            durationMin: 60,
+            endTime: '09:00',
+            category: '交通',
+            nearStation: '台北車站',
+            arriveStation: '台鐵／客運乘車處',
+            notes: '確認車次時刻與票卡餘額'
+          },
+          {
+            id: 's-202',
+            day: 2,
+            name: '九份山城老街巡禮',
+            area: '瑞芳區',
+            startTime: '10:30',
+            durationMin: 180,
+            endTime: '13:30',
+            category: '景點',
+            nearStation: '瑞芳火車站',
+            arriveStation: '九份老街站',
+            notes: '山城階梯多，注意回程班車時間'
+          },
+          {
+            id: 's-203',
+            day: 2,
+            name: '中山南西商圈晚餐',
+            area: '中山區',
+            startTime: '16:30',
+            durationMin: 150,
+            endTime: '19:00',
+            category: '美食',
+            nearStation: '捷運中山站',
+            arriveStation: '4號出口步行即達',
+            notes: '晚餐後可逛逛附近特色小店'
+          },
+          {
+            id: 's-301',
+            day: 3,
+            name: '台北101與信義商圈',
+            area: '信義區',
+            startTime: '09:30',
+            durationMin: 135,
+            endTime: '11:45',
+            category: '景點',
+            nearStation: '捷運台北101/世貿站',
+            arriveStation: '4號出口連通商場',
+            notes: '上午人潮較少，可串聯信義商圈空橋'
+          },
+          {
+            id: 's-302',
+            day: 3,
+            name: '信義百貨午餐與伴手禮',
+            area: '信義區',
+            startTime: '12:00',
+            durationMin: 105,
+            endTime: '13:45',
+            category: '購物',
+            nearStation: '捷運市政府站',
+            arriveStation: '2號／3號出口',
+            notes: '挑選伴手禮並留意攜帶便利性'
+          },
+          {
+            id: 's-303',
+            day: 3,
+            name: '台北車站返程準備',
+            area: '中正區',
+            startTime: '14:30',
+            durationMin: 90,
+            endTime: '16:00',
+            category: '交通',
+            nearStation: '台北車站',
+            arriveStation: '高鐵／台鐵／機捷月台',
+            notes: '預留進站與確認月台緩衝時間'
+          }
+        ]
+      };
+    }
+
+    /**
+     * 清理／正規化資料結構（不保留任何經緯度 lat/lng 欄位）
+     */
+    function sanitizeState(raw) {
+      const sample = createSampleState();
+      if (!raw || typeof raw !== 'object') return sample;
+
+      const rawDays = Array.isArray(raw.days) && raw.days.length > 0 ? raw.days : sample.days;
+      const days = rawDays.map((d, idx) => {
+        const dayNumber = idx + 1;
+        return {
+          dayNumber,
+          title: String(d.title || defaultDayTitle(dayNumber)),
+          themeTag: String(d.themeTag != null ? d.themeTag : defaultDayTag(dayNumber)),
+          note: String(d.note != null ? d.note : defaultDayNote(dayNumber))
+        };
+      });
+
+      const maxD = days.length;
+      const stops = Array.isArray(raw.stops)
+        ? raw.stops.map((s, idx) => {
+            const dur = Math.max(5, Number(s.durationMin) || 90);
+            const stMin = Math.max(START_MIN, Math.min(END_MIN - 5, hhmmToMin(s.startTime || '09:00')));
+            const enMin = Math.min(END_MIN, stMin + dur);
+            return {
+              id: String(s.id || `stop-${Date.now()}-${idx}`),
+              day: Math.max(1, Math.min(maxD, Number(s.day) || 1)),
+              name: String(s.name || '未命名景點'),
+              area: String(s.area || ''),
+              startTime: minToHhmm(stMin),
+              durationMin: Math.max(5, enMin - stMin),
+              endTime: minToHhmm(enMin),
+              category: ['景點', '美食', '文化', '購物', '交通'].includes(s.category) ? s.category : '景點',
+              nearStation: String(s.nearStation || ''),
+              arriveStation: String(s.arriveStation || ''),
+              notes: String(s.notes || '')
+            };
+          })
+        : sample.stops;
+
+      const snapValid = [5, 10, 15, 30, 0];
+      const snapInterval = snapValid.includes(Number(raw.snapInterval)) ? Number(raw.snapInterval) : 15;
+      const zoomScale = Math.max(0.8, Math.min(2.5, Number(raw.zoomScale) || 1.35));
+      const rowHeightMode = ['compact', 'normal', 'spacious'].includes(raw.rowHeightMode) ? raw.rowHeightMode : 'normal';
+
+      return {
+        title: String(raw.title || sample.title),
+        startDate: String(raw.startDate || todayIsoDate()),
+        defaultStartTime: String(raw.defaultStartTime || '08:30'),
+        activeDay: Math.max(1, Math.min(maxD, Number(raw.activeDay) || 1)),
+        viewScope: raw.viewScope === 'single' ? 'single' : 'all',
+        snapInterval,
+        zoomScale,
+        rowHeightMode,
+        cascadeShift: raw.cascadeShift !== undefined ? Boolean(raw.cascadeShift) : true,
+        autoRipple: raw.autoRipple !== undefined ? Boolean(raw.autoRipple) : false,
+        dayNamingOpen: raw.dayNamingOpen !== undefined ? Boolean(raw.dayNamingOpen) : true,
+        undoStack: raw.undoStack || null,
+        days,
+        transitOverrides: raw.transitOverrides && typeof raw.transitOverrides === 'object' ? raw.transitOverrides : {},
+        stops
+      };
+    }
+
+    function loadSavedState() {
+      try {
+        const json = localStorage.getItem(STORAGE_KEY);
+        if (!json) return createSampleState();
+        return sanitizeState(JSON.parse(json));
+      } catch (e) {
+        return createSampleState();
+      }
+    }
+
+    let state = loadSavedState();
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showNotice('瀏覽器本機儲存空間已滿或受限，請使用「匯出 JSON」備份。', 'warning');
+      }
+    }
+
+    function showNotice(msg, type = 'info') {
+      const bar = document.getElementById('noticeBar');
+      const text = document.getElementById('noticeText');
+      const ic = document.getElementById('noticeIcon');
+      bar.className = `notice show ${type}`;
+      text.textContent = msg;
+      ic.innerHTML = type === 'warning' || type === 'error' ? SVG_ICONS.alert : SVG_ICONS.info;
+    }
+
+    function hideNotice() {
+      document.getElementById('noticeBar').classList.remove('show');
+    }
+
+    function hhmmToMin(str) {
+      if (!str || typeof str !== 'string') return 9 * 60;
+      if (str === '24:00') return 24 * 60;
+      const [h, m] = str.split(':').map(Number);
+      if (Number.isNaN(h) || Number.isNaN(m)) return 9 * 60;
+      return h * 60 + m;
+    }
+
+    function minToHhmm(mins) {
+      const clamped = Math.max(0, Math.min(24 * 60, Math.round(mins)));
+      if (clamped === 24 * 60) return '24:00';
+      const h = Math.floor(clamped / 60);
+      const m = clamped % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function snapMinuteValue(minuteVal, step) {
+      if (!step || step <= 1) return Math.round(minuteVal);
+      return Math.round(minuteVal / step) * step;
+    }
+
+    function formatDayHeaderDate(startDateStr, dayNum) {
+      if (!startDateStr) return `第 ${dayNum} 天`;
+      const [y, m, d] = startDateStr.split('-').map(Number);
+      if (!y || !m || !d) return `第 ${dayNum} 天`;
+      const dt = new Date(y, m - 1, d + (dayNum - 1));
+      const wk = ['日', '一', '二', '三', '四', '五', '六'];
+      return `第 ${dayNum} 天 · ${dt.getMonth() + 1}/${dt.getDate()} (${wk[dt.getDay()]})`;
+    }
+
+    function getDayInfo(dayNum) {
+      return state.days.find((d) => Number(d.dayNumber) === Number(dayNum)) || {
+        dayNumber: Number(dayNum),
+        title: defaultDayTitle(dayNum),
+        themeTag: defaultDayTag(dayNum),
+        note: defaultDayNote(dayNum)
+      };
+    }
+
+    function getDayCombinedName(dayNum) {
+      const info = getDayInfo(dayNum);
+      const t = (info.title || '').trim() || defaultDayTitle(dayNum);
+      return `${formatDayHeaderDate(state.startDate, dayNum)}｜${t}`;
+    }
+
+    function getDayStops(dayNum) {
+      return state.stops.filter((s) => Number(s.day) === Number(dayNum));
+    }
+
+    function strHash(str) {
+      let h = 2166136261;
+      const s = String(str || '');
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return Math.abs(h);
+    }
+
+    /**
+     * 不依賴經緯度：依區域／商圈／車站關鍵字估算兩站間的合理距離（km）
+     */
+    function estimateAreaDistanceKm(stopA, stopB) {
+      const areaA = (stopA.area || '').trim();
+      const areaB = (stopB.area || '').trim();
+      const poolA = `${areaA} ${stopA.nearStation || ''} ${stopA.name || ''}`.toLowerCase();
+      const poolB = `${areaB} ${stopB.nearStation || ''} ${stopB.name || ''}`.toLowerCase();
+
+      const farKeywords = ['九份', '瑞芳', '淡水', '陽明山', '平溪', '猴硐', '烏來', '宜蘭', '基隆', '機場'];
+      const hasFarA = farKeywords.some((k) => poolA.includes(k));
+      const hasFarB = farKeywords.some((k) => poolB.includes(k));
+
+      if (hasFarA !== hasFarB) {
+        const h = strHash(`${stopA.id}|${stopB.id}`);
+        return Number((14 + (h % 18) + ((h >> 3) % 9) * 0.1).toFixed(1));
+      }
+
+      if (areaA && areaB && areaA === areaB) {
+        const h = strHash(`${stopA.name}|${stopB.name}`);
+        return Number((0.6 + (h % 14) * 0.1).toFixed(1));
+      }
+
+      if (areaA && areaB && areaA !== areaB) {
+        const h = strHash(`${areaA}|${areaB}|${stopA.id}`);
+        return Number((2.2 + (h % 36) * 0.1).toFixed(1));
+      }
+
+      const h = strHash(`${stopA.name}|${stopB.name}`);
+      return Number((1.2 + (h % 24) * 0.1).toFixed(1));
+    }
+
+    function overrideKey(dayNum, fromId, toId) {
+      return `${dayNum}:${fromId}->${toId}`;
+    }
+
+    /**
+     * 產生兩相鄰景點間的大眾運輸與車站專業建議
+     */
+    function getTransitSuggestion(dayNum, stopA, stopB) {
+      const km = estimateAreaDistanceKm(stopA, stopB);
+      const fromStation = (stopA.nearStation || stopA.arriveStation || `${stopA.name} 鄰近站點`).trim();
+      const toStation = (stopB.nearStation || stopB.arriveStation || `${stopB.name} 鄰近站點`).trim();
+      const areaA = (stopA.area || '').trim();
+      const areaB = (stopB.area || '').trim();
+      const key = overrideKey(dayNum, stopA.id, stopB.id);
+      const ov = state.transitOverrides[key] || null;
+
+      const combined = `${fromStation} ${toStation} ${stopA.name} ${stopB.name} ${areaA} ${areaB}`;
+      let mode = ov && ov.mode && ov.mode !== 'auto' ? ov.mode : 'auto';
+
+      if (mode === 'auto') {
+        if (km <= 1.1) {
+          mode = 'walk';
+        } else if (/台鐵|高鐵|JR|新幹線|瑞芳|九份|平溪|猴硐|火車站|車站/i.test(combined) && km >= 6) {
+          mode = 'rail';
+        } else if (/碼頭|渡輪|輕軌|淡海|安平|旗津|轉乘|接駁/i.test(combined)) {
+          mode = 'transfer_shuttle';
+        } else if (/老街|山城|公車|客運|陽明山|九份|步道/i.test(combined) && km >= 2.5) {
+          mode = 'bus';
+        } else {
+          mode = 'metro';
+        }
+      }
+
+      const modeNameMap = {
+        metro: '捷運 / 地鐵',
+        rail: '台鐵 / 高鐵 / JR / 鐵路',
+        bus: '公車 / 客運',
+        walk: '步行',
+        transfer_shuttle: '轉乘 / 輕軌 / 渡輪 / 接駁'
+      };
+
+      let estMinutes = 15;
+      let routeLine = '';
+      let stationPath = '';
+      const tips = [];
+
+      if (mode === 'walk') {
+        estMinutes = Math.max(5, Math.round((km / 4.5) * 60));
+        routeLine = `步行直達（${fromStation} → ${stopB.name}，約 ${km} km）`;
+        stationPath = `由「${fromStation}」出站後沿人行道步行前往「${stopB.name}」（約 ${estMinutes} 分鐘），省去進站候車時間。`;
+        tips.push('遇雨天、高溫或攜帶大型隨身物品時，可改搭鄰近公車或捷運短程接駁。');
+        tips.push('行走時請留意人行道淨寬與路口號誌。');
+      } else if (mode === 'rail') {
+        estMinutes = Math.max(22, Math.round(km * 1.4 + 14));
+        routeLine = `軌道幹線／區間列車往「${toStation}」（約 ${km} km）`;
+        stationPath = `於「${fromStation}」確認月台與列車行駛方向，抵達「${toStation}」後依出口／接駁站牌指標前往「${stopB.name}」。`;
+        tips.push('請先確認區間車、對號快車或指定席規定，並預留進站與月台移動時間。');
+        tips.push('跨區移動若班距較長，建議提前確認下一班車次備案。');
+      } else if (mode === 'bus') {
+        estMinutes = Math.max(16, Math.round(km * 1.8 + 12));
+        routeLine = `市區公車／公路客運往「${toStation}」（約 ${km} km）`;
+        stationPath = `於「${fromStation}」站牌核對路線編號與去返方向，下車後於「${toStation}」步行前往「${stopB.name}」。`;
+        tips.push('公車受道路交通與尖峰時段影響較大，建議提前 5 分鐘至站牌等候。');
+        tips.push('前往山城或郊區路線請特別留意回程末班車時間。');
+      } else if (mode === 'transfer_shuttle') {
+        estMinutes = Math.max(14, Math.round(km * 1.7 + 10));
+        routeLine = `轉乘／輕軌／渡輪接駁往「${toStation}」（約 ${km} km）`;
+        stationPath = `於「${fromStation}」依轉乘指標前往月台或碼頭，抵達「${toStation}」後銜接前往「${stopB.name}」。`;
+        tips.push('涉及跨系統轉乘或渡輪接駁時，請留意班距與候船／候車動線。');
+        tips.push('上下月台、手扶梯或碼頭跳板時請注意腳步與人潮。');
+      } else {
+        estMinutes = Math.max(12, Math.round(km * 2.1 + 8));
+        routeLine = `捷運／地鐵路線（${fromStation} → ${toStation}，約 ${km} km）`;
+        stationPath = `自「${fromStation}」刷卡進站搭車至「${toStation}」，出站時選擇最靠近「${stopB.name}」的出口。`;
+        if (areaA && areaB && areaA !== areaB) {
+          tips.push(`由 ${areaA} 前往 ${areaB}，若需站內轉乘其他路線，請預留約 3–7 分鐘站內步行轉乘。`);
+        } else {
+          tips.push('市區捷運班距密集，使用交通卡感應進站可節省購票時間。');
+        }
+        tips.push('尖峰時段可提前靠向對應出口方向的車門位置。');
+      }
+
+      const gapMin = hhmmToMin(stopB.startTime) - hhmmToMin(stopA.endTime);
+      if (gapMin < 0) {
+        tips.unshift(`⚠️ 時間重疊 ${Math.abs(gapMin)} 分鐘：「${stopA.name}」結束晚於「${stopB.name}」開始。`);
+      } else if (gapMin < estMinutes) {
+        tips.unshift(`⚠️ 銜接空檔僅 ${gapMin} 分鐘，少於預估移動 ${estMinutes} 分鐘，建議調整甘特圖時段。`);
+      }
+
+      const finalMin = ov && Number(ov.customMinutes) > 0 ? Number(ov.customMinutes) : estMinutes;
+
+      return {
+        key,
+        km,
+        mode,
+        modeLabel: modeNameMap[mode] || '大眾運輸',
+        fromStation,
+        toStation,
+        defaultMinutes: estMinutes,
+        minutes: finalMin,
+        gapMin,
+        routeLine: ov && ov.customRoute ? ov.customRoute : routeLine,
+        stationPath: ov && ov.customStationNote ? ov.customStationNote : stationPath,
+        tips,
+        hasOverride: Boolean(ov)
+      };
+    }
+
+    /**
+     * 計算同日排程的連鎖連動時間（Cascade Shift / Ripple）
+     */
+    function computeCascadeSchedule(dayNum, anchorStopId, newStartMin, newEndMin, allStopsSnapshot) {
+      const dayList = allStopsSnapshot.filter((s) => Number(s.day) === Number(dayNum));
+      const anchorIdx = dayList.findIndex((s) => s.id === anchorStopId);
+      const scheduleMap = new Map();
+
+      if (anchorIdx === -1) return scheduleMap;
+
+      const clampedStart = Math.max(START_MIN, Math.min(END_MIN - 5, newStartMin));
+      const clampedEnd = Math.max(clampedStart + 5, Math.min(END_MIN, newEndMin));
+      scheduleMap.set(dayList[anchorIdx].id, {
+        startMin: clampedStart,
+        endMin: clampedEnd,
+        durationMin: clampedEnd - clampedStart
+      });
+
+      if (state.cascadeShift) {
+        let prevEnd = clampedEnd;
+        let prevStop = {
+          ...dayList[anchorIdx],
+          startTime: minToHhmm(clampedStart),
+          endTime: minToHhmm(clampedEnd)
+        };
+
+        for (let i = anchorIdx + 1; i < dayList.length; i++) {
+          const curr = dayList[i];
+          const currStart = hhmmToMin(curr.startTime);
+          const currDur = Math.max(5, Number(curr.durationMin) || (hhmmToMin(curr.endTime) - currStart) || 60);
+          const transitMin = getTransitSuggestion(dayNum, prevStop, curr).minutes;
+          const minAllowedStart = prevEnd + transitMin;
+
+          if (currStart < minAllowedStart) {
+            const nextStart = Math.min(END_MIN - 5, minAllowedStart);
+            const nextEnd = Math.min(END_MIN, nextStart + currDur);
+            scheduleMap.set(curr.id, {
+              startMin: nextStart,
+              endMin: nextEnd,
+              durationMin: Math.max(5, nextEnd - nextStart),
+              shiftedByTransit: transitMin
+            });
+            prevEnd = nextEnd;
+            prevStop = { ...curr, startTime: minToHhmm(nextStart), endTime: minToHhmm(nextEnd) };
+          } else {
+            const origEnd = Math.min(END_MIN, Math.max(currStart + 5, hhmmToMin(curr.endTime)));
+            scheduleMap.set(curr.id, {
+              startMin: currStart,
+              endMin: origEnd,
+              durationMin: Math.max(5, origEnd - currStart)
+            });
+            prevEnd = origEnd;
+            prevStop = { ...curr, startTime: minToHhmm(currStart), endTime: minToHhmm(origEnd) };
+          }
+        }
+      }
+
+      if (state.autoRipple) {
+        let prevEnd = clampedEnd;
+        let prevStop = {
+          ...dayList[anchorIdx],
+          startTime: minToHhmm(clampedStart),
+          endTime: minToHhmm(clampedEnd)
+        };
+
+        for (let i = anchorIdx + 1; i < dayList.length; i++) {
+          const curr = dayList[i];
+          const currDur = Math.max(5, Number(curr.durationMin) || 60);
+          const transitMin = getTransitSuggestion(dayNum, prevStop, curr).minutes;
+          const nextStart = Math.min(END_MIN - 5, Math.max(START_MIN, prevEnd + transitMin));
+          const nextEnd = Math.min(END_MIN, nextStart + currDur);
+
+          scheduleMap.set(curr.id, {
+            startMin: nextStart,
+            endMin: nextEnd,
+            durationMin: Math.max(5, nextEnd - nextStart),
+            shiftedByTransit: transitMin
+          });
+          prevEnd = nextEnd;
+          prevStop = { ...curr, startTime: minToHhmm(nextStart), endTime: minToHhmm(nextEnd) };
+        }
+      }
+
+      return scheduleMap;
+    }
+
+    function applyScheduleMapToStops(scheduleMap) {
+      let shiftedCount = 0;
+      state.stops = state.stops.map((s) => {
+        const upd = scheduleMap.get(s.id);
+        if (!upd) return s;
+        const oldStart = s.startTime;
+        const nextStart = minToHhmm(upd.startMin);
+        const nextEnd = minToHhmm(upd.endMin);
+        if (oldStart !== nextStart) shiftedCount++;
+        return {
+          ...s,
+          startTime: nextStart,
+          endTime: nextEnd,
+          durationMin: upd.durationMin
+        };
+      });
+      return shiftedCount;
+    }
+
+    /**
+     * 偵測同日時間重疊衝突
+     */
+    function detectDayConflicts(targetStops) {
+      const conflictIds = new Set();
+      const messages = [];
+
+      const grouped = new Map();
+      for (const s of targetStops) {
+        if (!grouped.has(s.day)) grouped.set(s.day, []);
+        grouped.get(s.day).push(s);
+      }
+
+      for (const [dayNum, list] of grouped.entries()) {
+        const sorted = list.slice().sort((a, b) => hhmmToMin(a.startTime) - hhmmToMin(b.startTime));
+        for (let i = 0; i < sorted.length; i++) {
+          const aStart = hhmmToMin(sorted[i].startTime);
+          const aEnd = Math.max(aStart + 5, hhmmToMin(sorted[i].endTime));
+          for (let j = i + 1; j < sorted.length; j++) {
+            const bStart = hhmmToMin(sorted[j].startTime);
+            const bEnd = Math.max(bStart + 5, hhmmToMin(sorted[j].endTime));
+            if (aStart < bEnd && bStart < aEnd) {
+              conflictIds.add(sorted[i].id);
+              conflictIds.add(sorted[j].id);
+              messages.push(`Day ${dayNum}「${sorted[i].name}」(${sorted[i].startTime}–${sorted[i].endTime}) 與「${sorted[j].name}」(${sorted[j].startTime}–${sorted[j].endTime})`);
+            }
+          }
+        }
+      }
+
+      return { conflictIds, messages };
+    }
+
+    /**
+     * Nearest Neighbor + 2-opt 順路排序（不依賴經緯度，以區域與站點距離估算）
+     */
+    function runNearest2Opt(stops) {
+      const n = stops.length;
+      if (n <= 2) return stops.slice();
+
+      const mat = Array.from({ length: n }, () => Array(n).fill(0));
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          if (i !== j) mat[i][j] = estimateAreaDistanceKm(stops[i], stops[j]);
+        }
+      }
+
+      const routeCost = (r) => {
+        let sum = 0;
+        for (let i = 0; i < r.length - 1; i++) sum += mat[r[i]][r[i + 1]];
+        return sum;
+      };
+
+      const swapTwoOpt = (r, i, k) => [
+        ...r.slice(0, i),
+        ...r.slice(i, k + 1).reverse(),
+        ...r.slice(k + 1)
+      ];
+
+      let bestRoute = null;
+      let bestCost = Infinity;
+      const startCandidates = n <= 8 ? Array.from({ length: n }, (_, idx) => idx) : [0];
+
+      for (const sIdx of startCandidates) {
+        const visited = new Set([sIdx]);
+        const route = [sIdx];
+        let curr = sIdx;
+
+        while (route.length < n) {
+          let nextIdx = -1;
+          let minD = Infinity;
+          for (let c = 0; c < n; c++) {
+            if (!visited.has(c) && mat[curr][c] < minD) {
+              minD = mat[curr][c];
+              nextIdx = c;
+            }
+          }
+          if (nextIdx === -1) break;
+          visited.add(nextIdx);
+          route.push(nextIdx);
+          curr = nextIdx;
+        }
+
+        let improved = true;
+        while (improved) {
+          improved = false;
+          for (let i = 0; i < n - 1; i++) {
+            for (let k = i + 1; k < n; k++) {
+              const cand = swapTwoOpt(route, i, k);
+              if (routeCost(cand) + 1e-6 < routeCost(route)) {
+                for (let idx = 0; idx < n; idx++) route[idx] = cand[idx];
+                improved = true;
+              }
+            }
+          }
+        }
+
+        const cost = routeCost(route);
+        if (cost < bestCost) {
+          bestCost = cost;
+          bestRoute = route.slice();
+        }
+      }
+
+      return (bestRoute || stops.map((_, idx) => idx)).map((idx) => stops[idx]);
+    }
+
+    function applyTransitTimesToDay(dayNum, orderedStops) {
+      let cursor = Math.max(START_MIN, hhmmToMin(state.defaultStartTime || '08:30'));
+      for (let i = 0; i < orderedStops.length; i++) {
+        const stop = orderedStops[i];
+        if (i > 0) {
+          const sug = getTransitSuggestion(dayNum, orderedStops[i - 1], stop);
+          cursor += sug.minutes;
+        }
+        const dur = Math.max(5, Number(stop.durationMin) || 90);
+        const sMin = Math.max(START_MIN, Math.min(END_MIN - 5, cursor));
+        const eMin = Math.min(END_MIN, sMin + dur);
+        stop.startTime = minToHhmm(sMin);
+        stop.durationMin = Math.max(5, eMin - sMin);
+        stop.endTime = minToHhmm(eMin);
+        cursor = eMin;
+      }
+    }
+
+    function replaceDayStopsList(dayNum, orderedStops) {
+      const others = state.stops.filter((s) => Number(s.day) !== Number(dayNum));
+      const nextAll = [];
+      for (const dObj of state.days) {
+        if (Number(dObj.dayNumber) === Number(dayNum)) {
+          nextAll.push(...orderedStops);
+        } else {
+          nextAll.push(...others.filter((s) => Number(s.day) === Number(dObj.dayNumber)));
+        }
+      }
+      state.stops = nextAll;
+    }
+
+    function pushUndoSnapshot() {
+      state.undoStack = JSON.parse(JSON.stringify({
+        stops: state.stops,
+        transitOverrides: state.transitOverrides
+      }));
+    }
+
+    function undoRouteAction() {
+      if (!state.undoStack) return;
+      state.stops = state.undoStack.stops;
+      state.transitOverrides = state.undoStack.transitOverrides || {};
+      state.undoStack = null;
+      persistState();
+      renderAll();
+      showNotice('已復原至操作前的行程順序與時間。', 'info');
+    }
+
+    function getScopedDays() {
+      if (state.viewScope === 'single') {
+        return [Number(state.activeDay)];
+      }
+      return state.days.map((d) => Number(d.dayNumber));
+    }
+
+    function optimizeRoute() {
+      const targetDays = getScopedDays();
+      let beforeKm = 0;
+      let afterKm = 0;
+      let beforeMin = 0;
+      let afterMin = 0;
+      let didWork = false;
+
+      pushUndoSnapshot();
+
+      for (const dNum of targetDays) {
+        const list = getDayStops(dNum);
+        if (list.length <= 1) continue;
+        didWork = true;
+
+        for (let i = 0; i < list.length - 1; i++) {
+          const s = getTransitSuggestion(dNum, list[i], list[i + 1]);
+          beforeKm += s.km;
+          beforeMin += s.minutes;
+        }
+
+        const optList = runNearest2Opt(list);
+        applyTransitTimesToDay(dNum, optList);
+        replaceDayStopsList(dNum, optList);
+
+        for (let i = 0; i < optList.length - 1; i++) {
+          const s = getTransitSuggestion(dNum, optList[i], optList[i + 1]);
+          afterKm += s.km;
+          afterMin += s.minutes;
+        }
+      }
+
+      if (!didWork) {
+        state.undoStack = null;
+        showNotice('目前範圍內單日景點數不足 2 站，無需順路排序。', 'warning');
+        return;
+      }
+
+      persistState();
+      renderAll();
+      const savedKm = Math.max(0, Number((beforeKm - afterKm).toFixed(1)));
+      const savedMin = Math.max(0, beforeMin - afterMin);
+      showNotice(
+        `已完成順路最佳化：預估總里程由 ${beforeKm.toFixed(1)} km 調整為 ${afterKm.toFixed(1)} km（節省約 ${savedKm} km / ${savedMin} 分鐘），並同步更新大眾運輸與時段。`,
+        'success'
+      );
+    }
+
+    function retimeByTransit() {
+      const targetDays = getScopedDays();
+      pushUndoSnapshot();
+      for (const dNum of targetDays) {
+        const list = getDayStops(dNum);
+        if (list.length === 0) continue;
+        applyTransitTimesToDay(dNum, list);
+        replaceDayStopsList(dNum, list);
+      }
+      persistState();
+      renderAll();
+      showNotice('已依各站點順序與預估大眾運輸分鐘數重新排列甘特圖時段。', 'success');
+    }
+
+    function moveStopOrder(stopId, dir) {
+      const stop = state.stops.find((s) => s.id === stopId);
+      if (!stop) return;
+      const list = getDayStops(stop.day);
+      const pos = list.findIndex((s) => s.id === stopId);
+      const targetPos = pos + dir;
+      if (targetPos < 0 || targetPos >= list.length) return;
+
+      pushUndoSnapshot();
+      const temp = list[pos];
+      list[pos] = list[targetPos];
+      list[targetPos] = temp;
+      applyTransitTimesToDay(stop.day, list);
+      replaceDayStopsList(stop.day, list);
+      persistState();
+      renderAll();
+    }
+
+    /**
+     * 天數、每日命名與連動開關
+     */
+    function toggleDayNamingPanel() {
+      state.dayNamingOpen = !state.dayNamingOpen;
+      persistState();
+      syncDayNamingPanel();
+    }
+
+    function syncDayNamingPanel() {
+      const panel = document.getElementById('dayNamingPanel');
+      const btn = document.getElementById('toggleDayNamingBtn');
+      if (!panel || !btn) return;
+      panel.classList.toggle('collapsed', !state.dayNamingOpen);
+      btn.textContent = state.dayNamingOpen ? '收合命名設定' : '展開命名設定';
+    }
+
+    function addDay() {
+      if (state.days.length >= 14) {
+        showNotice('最多支援 14 天行程。', 'warning');
+        return;
+      }
+      const n = state.days.length + 1;
+      state.days.push({
+        dayNumber: n,
+        title: defaultDayTitle(n),
+        themeTag: defaultDayTag(n),
+        note: defaultDayNote(n)
+      });
+      state.activeDay = n;
+      persistState();
+      renderAll();
+      showNotice(`已新增 ${formatDayHeaderDate(state.startDate, n)}，可為當天命名與設定主題。`, 'success');
+    }
+
+    function removeDay(dayNum) {
+      if (state.days.length <= 1) {
+        showNotice('至少需保留 1 天行程。', 'warning');
+        return;
+      }
+      const targetNum = Number(dayNum);
+      state.days = state.days
+        .filter((d) => Number(d.dayNumber) !== targetNum)
+        .map((d, idx) => ({ ...d, dayNumber: idx + 1 }));
+
+      state.stops = state.stops.map((s) => {
+        const dVal = Number(s.day);
+        if (dVal === targetNum) return { ...s, day: Math.min(state.days.length, Math.max(1, targetNum - 1)) };
+        if (dVal > targetNum) return { ...s, day: dVal - 1 };
+        return s;
+      });
+
+      if (state.activeDay > state.days.length) {
+        state.activeDay = state.days.length;
+      }
+      persistState();
+      renderAll();
+      showNotice(`已移除第 ${targetNum} 天並重新整理天數編號。`, 'info');
+    }
+
+    function selectDay(dayNum) {
+      state.activeDay = Number(dayNum);
+      persistState();
+      renderAll();
+    }
+
+    function changeViewScope(val) {
+      state.viewScope = val === 'single' ? 'single' : 'all';
+      persistState();
+      renderAll();
+    }
+
+    function changeSnapInterval(val) {
+      const num = Number(val);
+      state.snapInterval = [5, 10, 15, 30, 0].includes(num) ? num : 15;
+      persistState();
+      showNotice(
+        state.snapInterval === 0
+          ? '已切換為 1 分鐘自由刻度模式（可按 Shift 5 分鐘微調）。'
+          : `已設定刻度吸附精度為每 ${state.snapInterval} 分鐘。`,
+        'info'
+      );
+    }
+
+    function changeZoomScale(val) {
+      state.zoomScale = Math.max(0.8, Math.min(2.5, Number(val) || 1.35));
+      persistState();
+      renderGanttOnly();
+    }
+
+    function changeRowHeight(mode) {
+      state.rowHeightMode = ['compact', 'normal', 'spacious'].includes(mode) ? mode : 'normal';
+      persistState();
+      renderGanttOnly();
+    }
+
+    function syncCascadeButtons() {
+      const cBtn = document.getElementById('cascadeToggleBtn');
+      const rBtn = document.getElementById('rippleToggleBtn');
+      cBtn.classList.toggle('active', Boolean(state.cascadeShift));
+      cBtn.innerHTML = `${SVG_ICONS.cascade}<span>交通連動順延：${state.cascadeShift ? '開啟' : '關閉'}</span>`;
+
+      rBtn.classList.toggle('active', Boolean(state.autoRipple));
+      rBtn.innerHTML = `${SVG_ICONS.ripple}<span>自動緊湊對齊：${state.autoRipple ? '開啟' : '關閉'}</span>`;
+    }
+
+    function toggleCascadeShift() {
+      state.cascadeShift = !state.cascadeShift;
+      persistState();
+      syncCascadeButtons();
+      showNotice(
+        state.cascadeShift
+          ? '已開啟「交通連動順延」：拉長或拖曳景點時，後續景點會依交通時間自動往後順延。'
+          : '已關閉「交通連動順延」。',
+        'info'
+      );
+    }
+
+    function toggleAutoRipple() {
+      state.autoRipple = !state.autoRipple;
+      persistState();
+      syncCascadeButtons();
+      showNotice(
+        state.autoRipple
+          ? '已開啟「自動緊湊對齊」：調整時段後，後續景點將緊接「前一站結束 + 交通時間」自動靠攏。'
+          : '已關閉「自動緊湊對齊」。',
+        'info'
+      );
+    }
+
+    function updateDayField(dayNum, field, val) {
+      const dObj = getDayInfo(dayNum);
+      dObj[field] = val;
+      persistState();
+      renderDayTabs();
+      renderGanttOnly();
+      renderFlowOnly();
+      renderConsolidatedA4Sheet();
+    }
+
+    /**
+     * 站間交通自訂覆寫
+     */
+    function toggleOverrideForm(boxId) {
+      const box = document.getElementById(boxId);
+      if (box) box.classList.toggle('open');
+    }
+
+    function saveOverride(legKey) {
+      const modeVal = document.getElementById(`ov-mode-${legKey}`).value;
+      const minVal = Number(document.getElementById(`ov-min-${legKey}`).value);
+      const routeVal = document.getElementById(`ov-route-${legKey}`).value.trim();
+      const stationVal = document.getElementById(`ov-station-${legKey}`).value.trim();
+
+      state.transitOverrides[legKey] = {
+        mode: modeVal || 'auto',
+        customMinutes: Number.isFinite(minVal) && minVal > 0 ? Math.round(minVal) : 0,
+        customRoute: routeVal,
+        customStationNote: stationVal
+      };
+      persistState();
+      renderAll();
+      showNotice('已儲存此段大眾運輸與車站自訂建議。', 'success');
+    }
+
+    function clearOverride(legKey) {
+      if (state.transitOverrides[legKey]) {
+        delete state.transitOverrides[legKey];
+        persistState();
+        renderAll();
+        showNotice('已恢復為智慧自動推薦的大眾運輸建議。', 'info');
+      }
+    }
+
+    /**
+     * 景點新增 / 編輯彈窗
+     */
+    function syncModalEndTime() {
+      const st = document.getElementById('stopStartInput').value || '09:00';
+      const dur = Math.max(5, Number(document.getElementById('stopDurationInput').value) || 60);
+      const sMin = Math.max(START_MIN, Math.min(END_MIN - 5, hhmmToMin(st)));
+      const eMin = Math.min(END_MIN, sMin + dur);
+      document.getElementById('stopEndInput').value = minToHhmm(eMin);
+    }
+
+    function openStopModalNew(presetDay = null) {
+      const modal = document.getElementById('stopModal');
+      document.getElementById('stopModalTitleText').textContent = '新增景點／站點';
+      document.getElementById('deleteStopModalBtn').style.display = 'none';
+      document.getElementById('stopEditId').value = '';
+
+      const daySel = document.getElementById('stopDayInput');
+      daySel.innerHTML = state.days
+        .map((d) => `<option value="${d.dayNumber}">${escapeHtml(getDayCombinedName(d.dayNumber))}</option>`)
+        .join('');
+
+      const targetDay = Number(presetDay || state.activeDay || 1);
+      daySel.value = String(targetDay);
+
+      const list = getDayStops(targetDay);
+      let stMin = Math.max(START_MIN, hhmmToMin(state.defaultStartTime || '08:30'));
+      if (list.length > 0) {
+        const lastStop = list[list.length - 1];
+        const lastEnd = hhmmToMin(lastStop.endTime);
+        stMin = Math.min(END_MIN - 30, Math.max(START_MIN, lastEnd + 15));
+      }
+
+      document.getElementById('stopCategoryInput').value = '景點';
+      document.getElementById('stopNameInput').value = '';
+      document.getElementById('stopAreaInput').value = '';
+      document.getElementById('stopStartInput').value = minToHhmm(stMin);
+      document.getElementById('stopDurationInput').value = '90';
+      document.getElementById('stopOriginStationInput').value = '';
+      document.getElementById('stopDestStationInput').value = '';
+      document.getElementById('stopNotesInput').value = '';
+      syncModalEndTime();
+
+      modal.classList.add('show');
+      setTimeout(() => document.getElementById('stopNameInput').focus(), 40);
+    }
+
+    function openStopModalEdit(stopId) {
+      const stop = state.stops.find((s) => s.id === stopId);
+      if (!stop) return;
+
+      const modal = document.getElementById('stopModal');
+      document.getElementById('stopModalTitleText').textContent = '編輯景點／站點';
+      document.getElementById('deleteStopModalBtn').style.display = 'inline-flex';
+      document.getElementById('stopEditId').value = stop.id;
+
+      const daySel = document.getElementById('stopDayInput');
+      daySel.innerHTML = state.days
+        .map((d) => `<option value="${d.dayNumber}">${escapeHtml(getDayCombinedName(d.dayNumber))}</option>`)
+        .join('');
+      daySel.value = String(stop.day);
+
+      document.getElementById('stopCategoryInput').value = stop.category || '景點';
+      document.getElementById('stopNameInput').value = stop.name || '';
+      document.getElementById('stopAreaInput').value = stop.area || '';
+      document.getElementById('stopStartInput').value = stop.startTime || '09:00';
+      document.getElementById('stopDurationInput').value = String(stop.durationMin || 90);
+      document.getElementById('stopOriginStationInput').value = stop.nearStation || '';
+      document.getElementById('stopDestStationInput').value = stop.arriveStation || '';
+      document.getElementById('stopNotesInput').value = stop.notes || '';
+      syncModalEndTime();
+
+      modal.classList.add('show');
+    }
+
+    function closeStopModal() {
+      document.getElementById('stopModal').classList.remove('show');
+    }
+
+    function saveStopFromModal(e) {
+      e.preventDefault();
+      const editId = document.getElementById('stopEditId').value.trim();
+      const day = Number(document.getElementById('stopDayInput').value) || 1;
+      const category = document.getElementById('stopCategoryInput').value;
+      const name = document.getElementById('stopNameInput').value.trim();
+      const area = document.getElementById('stopAreaInput').value.trim();
+      const rawStartMin = Math.max(START_MIN, Math.min(END_MIN - 5, hhmmToMin(document.getElementById('stopStartInput').value || '09:00')));
+      const dur = Math.max(5, Number(document.getElementById('stopDurationInput').value) || 60);
+      const endMin = Math.min(END_MIN, rawStartMin + dur);
+      const nearStation = document.getElementById('stopOriginStationInput').value.trim();
+      const arriveStation = document.getElementById('stopDestStationInput').value.trim();
+      const notes = document.getElementById('stopNotesInput').value.trim();
+
+      if (!name) {
+        showNotice('請輸入景點或站點名稱。', 'warning');
+        return;
+      }
+
+      const data = {
+        day,
+        category,
+        name,
+        area,
+        startTime: minToHhmm(rawStartMin),
+        durationMin: Math.max(5, endMin - rawStartMin),
+        endTime: minToHhmm(endMin),
+        nearStation,
+        arriveStation,
+        notes
+      };
+
+      pushUndoSnapshot();
+
+      if (editId) {
+        const idx = state.stops.findIndex((s) => s.id === editId);
+        if (idx !== -1) {
+          state.stops[idx] = { ...state.stops[idx], ...data };
+          const scheduleMap = computeCascadeSchedule(day, editId, rawStartMin, endMin, state.stops);
+          const shifted = applyScheduleMapToStops(scheduleMap);
+          showNotice(
+            shifted > 0
+              ? `已更新「${name}」，並依交通時間自動順延後續 ${shifted} 個景點。`
+              : `已更新站點「${name}」。`,
+            'success'
+          );
+        }
+      } else {
+        const newId = `stop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        state.stops.push({ id: newId, ...data });
+        showNotice(`已新增站點「${name}」至第 ${day} 天。`, 'success');
+      }
+
+      state.activeDay = day;
+      closeStopModal();
+      persistState();
+      renderAll();
+    }
+
+    function deleteFromModal() {
+      const id = document.getElementById('stopEditId').value.trim();
+      if (!id) return;
+      deleteStop(id);
+      closeStopModal();
+    }
+
+    function deleteStop(id) {
+      const found = state.stops.find((s) => s.id === id);
+      pushUndoSnapshot();
+      state.stops = state.stops.filter((s) => s.id !== id);
+      persistState();
+      renderAll();
+      if (found) showNotice(`已刪除站點「${found.name}」。`, 'info');
+    }
+
+    /**
+     * 站間交通詳情彈窗
+     */
+    function openTransitDetailModal(dayNum, fromId, toId) {
+      const a = state.stops.find((s) => s.id === fromId);
+      const b = state.stops.find((s) => s.id === toId);
+      if (!a || !b) return;
+
+      const sug = getTransitSuggestion(dayNum, a, b);
+      document.getElementById('transitDetailTitle').textContent = `${a.name} → ${b.name}`;
+      document.getElementById('transitDetailBody').innerHTML = `
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+          <span class="transit-badge">${getTransitModeIcon(sug.mode)}<span>${escapeHtml(sug.modeLabel)}</span></span>
+          <span class="pill">約 ${sug.km} km</span>
+          <span class="pill">預估移動 ${sug.minutes} 分鐘</span>
+          <span class="pill">時間軸空檔 ${sug.gapMin} 分鐘</span>
+        </div>
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px 14px; font-size:13px; margin-bottom:12px;">
+          <div style="margin-bottom:5px;"><strong>起點站點：</strong>${escapeHtml(a.name)}（${escapeHtml(sug.fromStation)} · ${a.endTime} 結束）</div>
+          <div style="margin-bottom:5px;"><strong>終點站點：</strong>${escapeHtml(b.name)}（${escapeHtml(sug.toStation)} · ${b.startTime} 開始）</div>
+          <div style="margin-bottom:5px;"><strong>推薦路線：</strong>${escapeHtml(sug.routeLine)}</div>
+          <div><strong>車站與出口動線：</strong>${escapeHtml(sug.stationPath)}</div>
+        </div>
+        <div style="font-size:12.5px; font-weight:700; margin-bottom:4px;">乘車與轉乘重點提醒</div>
+        <ul class="transit-tips">
+          ${sug.tips.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}
+        </ul>
+      `;
+      document.getElementById('transitDetailModal').classList.add('show');
+    }
+
+    function closeTransitDetailModal() {
+      document.getElementById('transitDetailModal').classList.remove('show');
+    }
+
+    /**
+     * 一鍵輸出統整過重要資訊的 A4 甘特圖
+     */
+    function renderConsolidatedA4Sheet() {
+      const sheet = document.getElementById('a4PrintSheet');
+      if (!sheet) return;
+
+      const daysToRender =
+        state.viewScope === 'single'
+          ? state.days.filter((d) => Number(d.dayNumber) === Number(state.activeDay))
+          : state.days;
+
+      let totalStops = 0;
+      let totalKm = 0;
+      let totalTransitMin = 0;
+
+      daysToRender.forEach((dObj) => {
+        const list = getDayStops(dObj.dayNumber);
+        totalStops += list.length;
+        for (let i = 0; i < list.length - 1; i++) {
+          const sug = getTransitSuggestion(dObj.dayNumber, list[i], list[i + 1]);
+          totalKm += sug.km;
+          totalTransitMin += sug.minutes;
+        }
+      });
+
+      let hourMarks = '';
+      for (let h = 6; h <= 24; h += 2) {
+        const leftPct = ((h * 60 - START_MIN) / TOTAL_MIN) * 100;
+        hourMarks += `<div class="a4-gantt-hour" style="left:${leftPct}%;">${String(h).padStart(2, '0')}:00</div>`;
+      }
+
+      const dayCardsHtml = daysToRender
+        .map((dObj) => {
+          const list = getDayStops(dObj.dayNumber);
+          let dayKm = 0;
+          let dayMin = 0;
+
+          let barsHtml = '';
+          const rows = [];
+
+          list.forEach((stop, idx) => {
+            const sMin = Math.max(START_MIN, Math.min(END_MIN - 5, hhmmToMin(stop.startTime)));
+            const eMin = Math.max(sMin + 5, Math.min(END_MIN, hhmmToMin(stop.endTime)));
+            const leftPct = ((sMin - START_MIN) / TOTAL_MIN) * 100;
+            const widthPct = Math.max(2, ((eMin - sMin) / TOTAL_MIN) * 100);
+
+            barsHtml += `
+              <div class="a4-gantt-bar cat-${escapeHtml(stop.category)}" style="left:${leftPct}%; width:${widthPct}%;">
+                #${idx + 1} ${escapeHtml(stop.name)} (${escapeHtml(stop.startTime)}–${escapeHtml(stop.endTime)})
+              </div>
+            `;
+
+            let nextTransitText = '—（本日最後一站）';
+            if (idx < list.length - 1) {
+              const nextStop = list[idx + 1];
+              const sug = getTransitSuggestion(dObj.dayNumber, stop, nextStop);
+              dayKm += sug.km;
+              dayMin += sug.minutes;
+
+              const nextStart = Math.max(START_MIN, Math.min(END_MIN, hhmmToMin(nextStop.startTime)));
+              if (nextStart > eMin) {
+                const tLeft = ((eMin - START_MIN) / TOTAL_MIN) * 100;
+                const tWidth = Math.max(1.5, ((nextStart - eMin) / TOTAL_MIN) * 100);
+                barsHtml += `
+                  <div class="a4-gantt-transit" style="left:${tLeft}%; width:${tWidth}%;">
+                    ${sug.minutes}m
+                  </div>
+                `;
+              }
+              nextTransitText = `${sug.modeLabel} ${sug.minutes}分（${sug.fromStation} → ${sug.toStation}）`;
+            }
+
+            rows.push(`
+              <tr>
+                <td style="white-space:nowrap; font-weight:700;">#${idx + 1} ${escapeHtml(stop.startTime)}–${escapeHtml(stop.endTime)} (${stop.durationMin}m)</td>
+                <td><strong>${escapeHtml(stop.name)}</strong>${stop.area ? ` <span style="color:#64748b;">(${escapeHtml(stop.area)})</span>` : ''}</td>
+                <td>${escapeHtml(stop.nearStation || '—')}</td>
+                <td>${escapeHtml(nextTransitText)}</td>
+                <td>${escapeHtml(stop.notes || '—')}</td>
+              </tr>
+            `);
+          });
+
+          return `
+            <div class="a4-day-card">
+              <div class="a4-day-top">
+                <div>
+                  <span>${escapeHtml(getDayCombinedName(dObj.dayNumber))}</span>
+                  ${dObj.themeTag ? `<span style="margin-left:6px; font-size:10px; padding:1px 7px; border-radius:999px; background:#eef2ff; color:#4338ca;">${escapeHtml(dObj.themeTag)}</span>` : ''}
+                </div>
+                <div style="font-size:10.5px; color:#475569; font-weight:600;">
+                  ${list.length} 站 · 約 ${dayKm.toFixed(1)} km · 交通 ${dayMin} 分
+                </div>
+              </div>
+              ${dObj.note ? `<div style="font-size:10px; color:#475569; margin-bottom:6px;">備註：${escapeHtml(dObj.note)}</div>` : ''}
+              <div class="a4-gantt-track">
+                ${hourMarks}
+                ${barsHtml}
+              </div>
+              <table class="a4-summary-table">
+                <thead>
+                  <tr>
+                    <th style="width:17%;">時段／停留</th>
+                    <th style="width:22%;">景點／站點</th>
+                    <th style="width:17%;">鄰近車站</th>
+                    <th style="width:26%;">銜接大眾運輸</th>
+                    <th style="width:18%;">重點備註</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows.join('') || '<tr><td colspan="5" style="text-align:center; color:#64748b;">本日尚無站點</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          `;
+        })
+        .join('');
+
+      sheet.innerHTML = `
+        <div class="a4-sheet-header">
+          <div>
+            <h2 class="a4-sheet-title">${escapeHtml(state.title || '旅遊行程甘特圖')} — A4 統整行程甘特圖</h2>
+            <div style="font-size:10.5px; color:#334155; margin-top:2px;">
+              出發日期：${escapeHtml(state.startDate || '未設定')} · 範圍：${state.viewScope === 'single' ? `單日（第 ${state.activeDay} 天）` : `全部 ${state.days.length} 天`} · 總計 ${totalStops} 站 · 預估 ${totalKm.toFixed(1)} km · 交通 ${totalTransitMin} 分鐘
+            </div>
+          </div>
+          <div class="a4-sheet-meta">
+            <div>刻度範圍：06:00 – 24:00</div>
+            <div>本機行程規劃工具輸出</div>
+          </div>
+        </div>
+        ${dayCardsHtml}
+      `;
+    }
+
+    function exportConsolidatedA4() {
+      renderConsolidatedA4Sheet();
+      showNotice('已整理重點資訊與甘特圖為 A4 版面，正在開啟列印／另存 PDF 視窗。', 'success');
+      setTimeout(() => {
+        window.print();
+      }, 120);
+    }
+
+    /**
+     * 範例載入與 JSON 匯出／匯入
+     */
+    function loadSampleData() {
+      state = createSampleState();
+      persistState();
+      syncFormValues();
+      renderAll();
+      showNotice('已載入範例行程，試著拖曳或拉長甘特圖上的景點，或點擊「一鍵輸出 A4 甘特圖」。', 'success');
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), trip: state }, null, 2)], {
+        type: 'application/json'
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(state.title || 'travel-gantt').replace(/[\\/:*?"<>|]/g, '_')}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showNotice('已匯出行程 JSON 檔案。', 'success');
+    }
+
+    function triggerImportJson() {
+      const inp = document.getElementById('importJsonInput');
+      inp.value = '';
+      inp.click();
+    }
+
+    function handleImportJson(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          const candidate = parsed && parsed.trip ? parsed.trip : parsed;
+          state = sanitizeState(candidate);
+          persistState();
+          syncFormValues();
+          renderAll();
+          showNotice(`已成功匯入「${state.title}」。`, 'success');
+        } catch (err) {
+          showNotice('JSON 格式不正確，請確認檔案內容。', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /**
+     * 渲染區段
+     */
+    function renderDayTabs() {
+      const tabs = document.getElementById('dayTabs');
+      tabs.innerHTML = state.days
+        .map((d) => {
+          const active = Number(state.activeDay) === Number(d.dayNumber);
+          const cnt = getDayStops(d.dayNumber).length;
+          return `
+            <button type="button" class="day-tab ${active ? 'active' : ''}" onclick="selectDay(${d.dayNumber})">
+              ${SVG_ICONS.calendar}<span>${escapeHtml(getDayCombinedName(d.dayNumber))} (${cnt})</span>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function renderDayNamingGrid() {
+      const grid = document.getElementById('dayNamingGrid');
+      const list =
+        state.viewScope === 'single'
+          ? state.days.filter((d) => Number(d.dayNumber) === Number(state.activeDay))
+          : state.days;
+
+      grid.innerHTML = list
+        .map((d) => `
+          <div class="day-name-card">
+            <div class="day-name-head">
+              <span class="day-chip">${SVG_ICONS.calendar}<span>${escapeHtml(formatDayHeaderDate(state.startDate, d.dayNumber))}</span></span>
+              <div style="display:flex; gap:5px;">
+                <button type="button" class="btn btn-sm btn-secondary" onclick="selectDay(${d.dayNumber}); changeViewScope('single'); document.getElementById('viewScopeSelect').value='single';">單日檢視</button>
+                ${state.days.length > 1 ? `<button type="button" class="btn btn-sm btn-soft-rose" onclick="removeDay(${d.dayNumber})">${SVG_ICONS.trash}<span>刪除</span></button>` : ''}
+              </div>
+            </div>
+            <div class="grid-meta" style="grid-template-columns: 1.3fr 1fr; gap:8px;">
+              <div class="field">
+                <label class="field-label">當日行程名稱</label>
+                <input type="text" class="field-input" value="${escapeHtml(d.title)}" oninput="updateDayField(${d.dayNumber}, 'title', this.value)" placeholder="例如：舊城歷史與水岸漫步" />
+              </div>
+              <div class="field">
+                <label class="field-label">主題標籤</label>
+                <input type="text" class="field-input" value="${escapeHtml(d.themeTag)}" oninput="updateDayField(${d.dayNumber}, 'themeTag', this.value)" placeholder="例如：捷運＋步行順遊" />
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label">當日行程與交通備註</label>
+              <input type="text" class="field-input" value="${escapeHtml(d.note)}" oninput="updateDayField(${d.dayNumber}, 'note', this.value)" placeholder="例如：留意末班車與熱門時段" />
+            </div>
+          </div>
+        `)
+        .join('');
+    }
+
+    function renderKpis(scopedStops, conflictInfo) {
+      let kmSum = 0;
+      let minSum = 0;
+      const daysToCount = getScopedDays();
+
+      for (const dNum of daysToCount) {
+        const list = getDayStops(dNum);
+        for (let i = 0; i < list.length - 1; i++) {
+          const s = getTransitSuggestion(dNum, list[i], list[i + 1]);
+          kmSum += s.km;
+          minSum += s.minutes;
+        }
+      }
+
+      document.getElementById('kpiStopCount').textContent = `${scopedStops.length} 站`;
+      document.getElementById('kpiDist').textContent = `${kmSum.toFixed(1)} km`;
+      document.getElementById('kpiTransit').textContent = `${minSum} 分`;
+
+      const cEl = document.getElementById('kpiConflict');
+      cEl.textContent = `${conflictInfo.messages.length} 處`;
+      cEl.style.color = conflictInfo.messages.length > 0 ? 'var(--rose)' : 'var(--emerald)';
+
+      const alertBox = document.getElementById('conflictAlert');
+      if (conflictInfo.messages.length > 0) {
+        alertBox.classList.add('show');
+        alertBox.innerHTML = `${SVG_ICONS.alert} <span>偵測到時間重疊衝突：${escapeHtml(conflictInfo.messages.join('；'))}</span>`;
+      } else {
+        alertBox.classList.remove('show');
+        alertBox.textContent = '';
+      }
+
+      document.getElementById('undoBtn').disabled = !state.undoStack;
+    }
+
+    /**
+     * 渲染 06:00–24:00 高密度刻度甘特圖
+     */
+    function renderGanttOnly() {
+      const scopedStops =
+        state.viewScope === 'single'
+          ? state.stops.filter((s) => Number(s.day) === Number(state.activeDay))
+          : state.stops.slice();
+      const conflictInfo = detectDayConflicts(scopedStops);
+
+      const board = document.getElementById('ganttBoard');
+      const daysToRender =
+        state.viewScope === 'single'
+          ? state.days.filter((d) => Number(d.dayNumber) === Number(state.activeDay))
+          : state.days;
+
+      const baseWidthPx = Math.round(1080 * (state.zoomScale || 1.35));
+      const rowHeightPx =
+        state.rowHeightMode === 'compact' ? 76 : state.rowHeightMode === 'spacious' ? 118 : 96;
+
+      const totalFiveMinSteps = TOTAL_MIN / 5;
+      let rulerHtml = '';
+      let bgGridHtml = '';
+
+      for (let h = 6; h < 24; h++) {
+        const leftPct = (((h * 60 - START_MIN) / TOTAL_MIN) * 100);
+        const widthPct = ((60 / TOTAL_MIN) * 100);
+        rulerHtml += `
+          <div class="gantt-hour-slot" style="left:${leftPct}%; width:${widthPct}%;">
+            ${String(h).padStart(2, '0')}:00
+          </div>
+        `;
+      }
+
+      rulerHtml += `
+        <div class="gantt-hour-slot" style="left:100%; width:0; border-right:none;">
+          24:00
+        </div>
+      `;
+
+      for (let step = 0; step <= totalFiveMinSteps; step++) {
+        const minOffset = step * 5;
+        const pct = (minOffset / TOTAL_MIN) * 100;
+
+        if (minOffset % 60 === 0) {
+          bgGridHtml += `<div class="gantt-bg-line line-60" style="left:${pct}%"></div>`;
+        } else if (minOffset % 30 === 0) {
+          rulerHtml += `<div class="gantt-subtick tick-30" style="left:${pct}%"></div>`;
+          bgGridHtml += `<div class="gantt-bg-line line-30" style="left:${pct}%"></div>`;
+        } else if (minOffset % 15 === 0) {
+          rulerHtml += `<div class="gantt-subtick tick-15" style="left:${pct}%"></div>`;
+          bgGridHtml += `<div class="gantt-bg-line line-15" style="left:${pct}%"></div>`;
+        } else {
+          rulerHtml += `<div class="gantt-subtick tick-5" style="left:${pct}%"></div>`;
+        }
+      }
+
+      const rowsHtml = daysToRender
+        .map((dObj) => {
+          const list = getDayStops(dObj.dayNumber);
+          let elementsHtml = '';
+
+          list.forEach((stop, idx) => {
+            const sMin = Math.max(START_MIN, Math.min(END_MIN - 5, hhmmToMin(stop.startTime)));
+            const eMin = Math.max(sMin + 5, Math.min(END_MIN, hhmmToMin(stop.endTime)));
+            const leftPct = ((sMin - START_MIN) / TOTAL_MIN) * 100;
+            const widthPct = Math.max(1.4, ((eMin - sMin) / TOTAL_MIN) * 100);
+            const isConflict = conflictInfo.conflictIds.has(stop.id);
+
+            if (idx < list.length - 1) {
+              const nextStop = list[idx + 1];
+              const nextStart = Math.max(START_MIN, Math.min(END_MIN, hhmmToMin(nextStop.startTime)));
+              if (nextStart > eMin) {
+                const sug = getTransitSuggestion(dObj.dayNumber, stop, nextStop);
+                const tLeft = ((eMin - START_MIN) / TOTAL_MIN) * 100;
+                const tWidth = ((nextStart - eMin) / TOTAL_MIN) * 100;
+                elementsHtml += `
+                  <button
+                    type="button"
+                    class="gantt-transit-leg"
+                    style="left:${tLeft}%; width:${Math.max(1.2, tWidth)}%;"
+                    title="${escapeHtml(`${sug.modeLabel}：${sug.fromStation} → ${sug.toStation}（${sug.minutes}分 / ${sug.km}km）· 點擊看詳情`)}"
+                    onclick="openTransitDetailModal(${dObj.dayNumber}, '${stop.id}', '${nextStop.id}')"
+                  >
+                    ${getTransitModeIcon(sug.mode)}
+                    ${tWidth >= 6 ? `<span>${escapeHtml(sug.modeLabel)} ${sug.minutes}m</span>` : ''}
+                  </button>
+                `;
+              }
+            }
+
+            elementsHtml += `
+              <div
+                class="gantt-event cat-${escapeHtml(stop.category)} ${isConflict ? 'conflict' : ''}"
+                style="left:${leftPct}%; width:${widthPct}%; height:${rowHeightPx - 20}px;"
+                data-stop-id="${stop.id}"
+                data-day="${dObj.dayNumber}"
+                title="${escapeHtml(`#${idx + 1} ${stop.name} (${stop.startTime}–${stop.endTime}) · 拖曳平移，左右邊緣拉長/縮短，點擊編輯`)}"
+              >
+                <div class="edge-handle left" data-edge="start" title="拖曳調整開始時間"></div>
+                <div class="gantt-event-top">
+                  <span class="gantt-seq-badge">#${idx + 1}</span>
+                  ${getCategoryIcon(stop.category)}
+                  <span>${escapeHtml(stop.name)}</span>
+                </div>
+                <div class="gantt-event-sub">
+                  <span>${escapeHtml(stop.startTime)}–${escapeHtml(stop.endTime)}（${stop.durationMin}m）</span>
+                  ${stop.nearStation ? `<span>· ${SVG_ICONS.station} ${escapeHtml(stop.nearStation)}</span>` : ''}
+                </div>
+                <div class="edge-handle right" data-edge="end" title="拖曳拉長或縮短結束時間"></div>
+              </div>
+            `;
+          });
+
+          return `
+            <div class="gantt-day-row">
+              <div class="gantt-sidebar-cell" style="min-height:${rowHeightPx}px;">
+                <div>
+                  <div class="gantt-day-title">${escapeHtml(getDayCombinedName(dObj.dayNumber))}</div>
+                  ${dObj.themeTag ? `<span class="gantt-day-theme">${SVG_ICONS.tag}<span>${escapeHtml(dObj.themeTag)}</span></span>` : ''}
+                  ${dObj.note ? `<div class="gantt-day-note">${escapeHtml(dObj.note)}</div>` : ''}
+                </div>
+                <div style="display:flex; align-items:center; justify-content:space-between; font-size:11.5px; color:#64748b;">
+                  <span>${list.length} 站</span>
+                  <button type="button" class="btn btn-sm btn-secondary no-print" onclick="openStopModalNew(${dObj.dayNumber})">${SVG_ICONS.plus}<span>加入</span></button>
+                </div>
+              </div>
+              <div class="gantt-track-area" data-day="${dObj.dayNumber}" style="min-height:${rowHeightPx}px; width:${baseWidthPx}px;">
+                ${bgGridHtml}
+                ${elementsHtml}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      board.style.width = `${250 + baseWidthPx}px`;
+      board.innerHTML = `
+        <div class="gantt-header">
+          <div class="gantt-sidebar-head">
+            <span>每日行程命名</span>
+            <span style="font-size:10.5px; color:#64748b;">5m / 15m / 30m / 1h</span>
+          </div>
+          <div class="gantt-ruler-wrap" style="width:${baseWidthPx}px;">
+            ${rulerHtml}
+          </div>
+        </div>
+        <div>${rowsHtml}</div>
+      `;
+
+      attachTimelineDragListeners();
+    }
+
+    /**
+     * 精準滑鼠拖曳平移／邊緣拉長縮短 + 連鎖順延預覽與套用
+     */
+    function attachTimelineDragListeners() {
+      const guideLine = document.getElementById('snapGuideLine');
+      const readout = document.getElementById('dragReadout');
+      const events = document.querySelectorAll('.gantt-event');
+
+      events.forEach((el) => {
+        let dragMode = null;
+        let startClientX = 0;
+        let startClientY = 0;
+        let movedPx = 0;
+        let activeStop = null;
+        let activeDayNum = 1;
+        let initialStartMin = 0;
+        let initialEndMin = 0;
+        let trackRect = null;
+        let snapshotBeforeDrag = null;
+        let latestScheduleMap = null;
+
+        const clearCascadePreview = () => {
+          document.querySelectorAll('.gantt-event.cascade-preview').forEach((n) => n.classList.remove('cascade-preview'));
+        };
+
+        const onPointerDown = (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          const stopId = el.getAttribute('data-stop-id');
+          activeStop = state.stops.find((s) => s.id === stopId);
+          if (!activeStop) return;
+
+          activeDayNum = Number(activeStop.day);
+          const track = el.closest('.gantt-track-area');
+          if (!track) return;
+          trackRect = track.getBoundingClientRect();
+
+          snapshotBeforeDrag = JSON.parse(JSON.stringify({
+            stops: state.stops,
+            transitOverrides: state.transitOverrides
+          }));
+
+          startClientX = e.clientX;
+          startClientY = e.clientY;
+          movedPx = 0;
+          initialStartMin = Math.max(START_MIN, Math.min(END_MIN - 5, hhmmToMin(activeStop.startTime)));
+          initialEndMin = Math.max(initialStartMin + 5, Math.min(END_MIN, hhmmToMin(activeStop.endTime)));
+
+          const edgeAttr = e.target && e.target.getAttribute ? e.target.getAttribute('data-edge') : null;
+          if (edgeAttr === 'start') {
+            dragMode = 'resize-start';
+          } else if (edgeAttr === 'end') {
+            dragMode = 'resize-end';
+          } else {
+            dragMode = 'move';
+          }
+
+          el.classList.add('dragging');
+          if (el.setPointerCapture && e.pointerId !== undefined) {
+            try { el.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+          e.stopPropagation();
+        };
+
+        const onPointerMove = (e) => {
+          if (!dragMode || !activeStop || !trackRect || !snapshotBeforeDrag) return;
+          const dx = e.clientX - startClientX;
+          const dy = e.clientY - startClientY;
+          movedPx = Math.hypot(dx, dy);
+
+          const pxPerMin = trackRect.width / TOTAL_MIN;
+          const deltaMinRaw = dx / pxPerMin;
+          const activeStep = e.shiftKey ? 5 : state.snapInterval;
+          const deltaMin = snapMinuteValue(deltaMinRaw, activeStep);
+
+          let nextStart = initialStartMin;
+          let nextEnd = initialEndMin;
+
+          if (dragMode === 'move') {
+            const dur = initialEndMin - initialStartMin;
+            nextStart = Math.max(START_MIN, Math.min(END_MIN - dur, initialStartMin + deltaMin));
+            nextEnd = nextStart + dur;
+          } else if (dragMode === 'resize-start') {
+            nextStart = Math.max(START_MIN, Math.min(initialEndMin - 5, initialStartMin + deltaMin));
+          } else if (dragMode === 'resize-end') {
+            nextEnd = Math.max(initialStartMin + 5, Math.min(END_MIN, initialEndMin + deltaMin));
+          }
+
+          latestScheduleMap = computeCascadeSchedule(
+            activeDayNum,
+            activeStop.id,
+            nextStart,
+            nextEnd,
+            snapshotBeforeDrag.stops
+          );
+
+          clearCascadePreview();
+          let cascadeCount = 0;
+
+          latestScheduleMap.forEach((upd, targetId) => {
+            const targetEl = document.querySelector(`.gantt-event[data-stop-id="${targetId}"]`);
+            if (!targetEl) return;
+            const tLeft = ((upd.startMin - START_MIN) / TOTAL_MIN) * 100;
+            const tWidth = Math.max(1.4, ((upd.endMin - upd.startMin) / TOTAL_MIN) * 100);
+            targetEl.style.left = `${tLeft}%`;
+            targetEl.style.width = `${tWidth}%`;
+
+            const origItem = snapshotBeforeDrag.stops.find((x) => x.id === targetId);
+            const subNode = targetEl.querySelector('.gantt-event-sub');
+            if (subNode && origItem) {
+              subNode.innerHTML = `<span>${minToHhmm(upd.startMin)}–${minToHhmm(upd.endMin)}（${upd.durationMin}m）</span>${origItem.nearStation ? `<span>· ${SVG_ICONS.station} ${escapeHtml(origItem.nearStation)}</span>` : ''}`;
+            }
+
+            if (targetId !== activeStop.id && origItem && hhmmToMin(origItem.startTime) !== upd.startMin) {
+              targetEl.classList.add('cascade-preview');
+              cascadeCount++;
+            }
+          });
+
+          const focusMin = dragMode === 'resize-start' ? nextStart : nextEnd;
+          const guideScreenX = trackRect.left + ((focusMin - START_MIN) / TOTAL_MIN) * trackRect.width;
+          guideLine.style.left = `${guideScreenX}px`;
+          guideLine.classList.add('active');
+
+          const cascadeLabel = cascadeCount > 0 ? `<br/>連動順延後續 ${cascadeCount} 站` : '';
+          readout.innerHTML = `${minToHhmm(nextStart)} – ${minToHhmm(nextEnd)}（${nextEnd - nextStart} 分鐘） · ${activeStep ? `吸附 ${activeStep}m` : '1m'}${cascadeLabel}`;
+          readout.style.left = `${Math.min(window.innerWidth - 230, e.clientX + 14)}px`;
+          readout.style.top = `${Math.max(10, e.clientY - 46)}px`;
+          readout.classList.add('active');
+        };
+
+        const onPointerUp = (e) => {
+          if (!dragMode) return;
+          const wasDragged = movedPx > 4;
+          const stopId = activeStop ? activeStop.id : null;
+
+          dragMode = null;
+          el.classList.remove('dragging');
+          clearCascadePreview();
+          guideLine.classList.remove('active');
+          readout.classList.remove('active');
+
+          if (el.releasePointerCapture && e.pointerId !== undefined) {
+            try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+          }
+
+          if (wasDragged && activeStop && latestScheduleMap && snapshotBeforeDrag) {
+            state.undoStack = snapshotBeforeDrag;
+            state.stops = JSON.parse(JSON.stringify(snapshotBeforeDrag.stops));
+            const shifted = applyScheduleMapToStops(latestScheduleMap);
+            const updatedMain = state.stops.find((s) => s.id === activeStop.id);
+            persistState();
+            renderAll();
+            showNotice(
+              shifted > 0
+                ? `已調整「${updatedMain.name}」為 ${updatedMain.startTime} – ${updatedMain.endTime}（${updatedMain.durationMin} 分鐘），並依交通時間自動連動 ${shifted} 個後續站點。`
+                : `已調整「${updatedMain.name}」為 ${updatedMain.startTime} – ${updatedMain.endTime}（${updatedMain.durationMin} 分鐘）。`,
+              'success'
+            );
+          } else if (!wasDragged && stopId) {
+            openStopModalEdit(stopId);
+          }
+
+          activeStop = null;
+          trackRect = null;
+          snapshotBeforeDrag = null;
+          latestScheduleMap = null;
+        };
+
+        el.addEventListener('pointerdown', onPointerDown);
+        el.addEventListener('pointermove', onPointerMove);
+        el.addEventListener('pointerup', onPointerUp);
+        el.addEventListener('pointercancel', onPointerUp);
+      });
+    }
+
+    /**
+     * 渲染順路流程與站點級大眾運輸建議清單
+     */
+    function renderFlowOnly() {
+      const scopedStops =
+        state.viewScope === 'single'
+          ? state.stops.filter((s) => Number(s.day) === Number(state.activeDay))
+          : state.stops.slice();
+      const conflictInfo = detectDayConflicts(scopedStops);
+
+      const flowEl = document.getElementById('flowContainer');
+      const daysToRender =
+        state.viewScope === 'single'
+          ? state.days.filter((d) => Number(d.dayNumber) === Number(state.activeDay))
+          : state.days;
+
+      flowEl.innerHTML = daysToRender
+        .map((dObj) => {
+          const list = getDayStops(dObj.dayNumber);
+          let dayKm = 0;
+          let dayMin = 0;
+
+          for (let i = 0; i < list.length - 1; i++) {
+            const sug = getTransitSuggestion(dObj.dayNumber, list[i], list[i + 1]);
+            dayKm += sug.km;
+            dayMin += sug.minutes;
+          }
+
+          const itemsHtml =
+            list.length === 0
+              ? `<div style="padding:20px; text-align:center; color:#64748b; font-size:13px;">此日尚無景點站點，請點選「＋ 加入站點」。</div>`
+              : list
+                  .map((stop, idx) => {
+                    const isConflict = conflictInfo.conflictIds.has(stop.id);
+                    let transitBoxHtml = '';
+
+                    if (idx < list.length - 1) {
+                      const nextStop = list[idx + 1];
+                      const sug = getTransitSuggestion(dObj.dayNumber, stop, nextStop);
+                      const panelId = `ov-box-${sug.key.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+                      const ov = state.transitOverrides[sug.key] || {};
+
+                      const optionsHtml = TRANSIT_TYPE_OPTIONS.map(
+                        (opt) => `<option value="${opt.value}" ${(ov.mode || 'auto') === opt.value ? 'selected' : ''}>${escapeHtml(opt.label)}</option>`
+                      ).join('');
+
+                      transitBoxHtml = `
+                        <div class="transit-card">
+                          <div class="transit-card-head">
+                            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                              <span class="transit-badge">${getTransitModeIcon(sug.mode)}<span>${escapeHtml(sug.modeLabel)}</span></span>
+                              <strong style="font-size:13px; color:#0c4a6e;">
+                                前往下一站：${escapeHtml(nextStop.name)} · 約 ${sug.km} km · 預估 ${sug.minutes} 分鐘
+                              </strong>
+                              ${sug.hasOverride ? '<span class="pill" style="background:#fef3c7; color:#92400e; border-color:#fde68a;">自訂交通</span>' : ''}
+                            </div>
+                            <div class="btn-row no-print">
+                              <button type="button" class="btn btn-sm btn-secondary" onclick="openTransitDetailModal(${dObj.dayNumber}, '${stop.id}', '${nextStop.id}')">詳情</button>
+                              <button type="button" class="btn btn-sm btn-secondary" onclick="toggleOverrideForm('${panelId}')">自訂交通</button>
+                            </div>
+                          </div>
+
+                          <div class="transit-grid">
+                            <div><strong>出發 → 抵達車站：</strong>${escapeHtml(sug.fromStation)} → ${escapeHtml(sug.toStation)}</div>
+                            <div><strong>路線建議：</strong>${escapeHtml(sug.routeLine)}</div>
+                            <div><strong>車站／出口動線：</strong>${escapeHtml(sug.stationPath)}</div>
+                            <div><strong>銜接時段：</strong>${stop.endTime} 結束 → ${nextStop.startTime} 開始（空檔 ${sug.gapMin} 分鐘）</div>
+                          </div>
+
+                          <ul class="transit-tips">
+                            ${sug.tips.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}
+                          </ul>
+
+                          <div id="${panelId}" class="override-box no-print">
+                            <div class="grid-meta" style="margin-bottom:8px;">
+                              <div class="field">
+                                <label class="field-label">交通方式</label>
+                                <select id="ov-mode-${sug.key}" class="field-select">${optionsHtml}</select>
+                              </div>
+                              <div class="field">
+                                <label class="field-label">移動分鐘數</label>
+                                <input id="ov-min-${sug.key}" type="number" min="1" max="360" class="field-input" value="${ov.customMinutes || sug.minutes}" />
+                              </div>
+                              <div class="field">
+                                <label class="field-label">路線／班次提示</label>
+                                <input id="ov-route-${sug.key}" type="text" class="field-input" value="${escapeHtml(ov.customRoute || '')}" placeholder="例：淡水信義線往象山" />
+                              </div>
+                              <div class="field">
+                                <label class="field-label">車站／出口／轉乘提示</label>
+                                <input id="ov-station-${sug.key}" type="text" class="field-input" value="${escapeHtml(ov.customStationNote || '')}" placeholder="例：2號出口電梯上樓" />
+                              </div>
+                            </div>
+                            <div style="display:flex; justify-content:flex-end; gap:6px;">
+                              ${sug.hasOverride ? `<button type="button" class="btn btn-sm btn-soft-amber" onclick="clearOverride('${sug.key}')">還原自動建議</button>` : ''}
+                              <button type="button" class="btn btn-sm btn-primary" onclick="saveOverride('${sug.key}')">儲存此段交通</button>
+                            </div>
+                          </div>
+                        </div>
+                      `;
+                    }
+
+                    return `
+                      <div class="stop-row ${isConflict ? 'conflict' : ''}">
+                        <div class="stop-main">
+                          <div class="stop-num">#${idx + 1}</div>
+                          <div style="flex:1; min-width:0;">
+                            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+                              <span class="pill">${SVG_ICONS.clock}<span>${escapeHtml(stop.startTime)} – ${escapeHtml(stop.endTime)}（${stop.durationMin} 分）</span></span>
+                              <span class="pill badge-${escapeHtml(stop.category)}">${getCategoryIcon(stop.category)}<span>${escapeHtml(stop.category)}</span></span>
+                              ${stop.area ? `<span class="pill">${SVG_ICONS.pin}<span>${escapeHtml(stop.area)}</span></span>` : ''}
+                              ${isConflict ? `<span class="pill" style="background:#ffe4e6; color:#9f1239; border-color:#fecdd3;">${SVG_ICONS.alert}<span>時間重疊</span></span>` : ''}
+                            </div>
+                            <h4 class="stop-title">${escapeHtml(stop.name)}</h4>
+                            <div class="stop-station-line">
+                              <span>${SVG_ICONS.station}<strong>最近車站：</strong>${escapeHtml(stop.nearStation || '未填寫')}</span>
+                              <span>${SVG_ICONS.metro}<strong>出站／抵達點：</strong>${escapeHtml(stop.arriveStation || stop.name)}</span>
+                            </div>
+                            ${stop.notes ? `<div class="stop-note">${SVG_ICONS.tag}<span>${escapeHtml(stop.notes)}</span></div>` : ''}
+                          </div>
+                        </div>
+
+                        <div class="btn-row no-print">
+                          <button type="button" class="btn btn-sm btn-secondary" onclick="moveStopOrder('${stop.id}', -1)" ${idx === 0 ? 'disabled' : ''} title="上移">${SVG_ICONS.arrowUp}</button>
+                          <button type="button" class="btn btn-sm btn-secondary" onclick="moveStopOrder('${stop.id}', 1)" ${idx === list.length - 1 ? 'disabled' : ''} title="下移">${SVG_ICONS.arrowDown}</button>
+                          <button type="button" class="btn btn-sm btn-secondary" onclick="openStopModalEdit('${stop.id}')">${SVG_ICONS.edit}<span>編輯</span></button>
+                          <button type="button" class="btn btn-sm btn-soft-rose" onclick="deleteStop('${stop.id}')">${SVG_ICONS.trash}<span>刪除</span></button>
+                        </div>
+                      </div>
+                      ${transitBoxHtml}
+                    `;
+                  })
+                  .join('');
+
+          return `
+            <div class="day-block">
+              <div class="day-block-head">
+                <div>
+                  <h3 class="day-block-title">
+                    ${escapeHtml(getDayCombinedName(dObj.dayNumber))}
+                    ${dObj.themeTag ? `<span class="gantt-day-theme" style="margin-left:6px; vertical-align:middle;">${SVG_ICONS.tag}<span>${escapeHtml(dObj.themeTag)}</span></span>` : ''}
+                  </h3>
+                  ${dObj.note ? `<p class="day-block-sub">${escapeHtml(dObj.note)}</p>` : ''}
+                </div>
+                <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; font-size:12.5px; color:#334155;">
+                  <span><strong>${list.length}</strong> 站</span>
+                  <span>·</span>
+                  <span>預估里程 <strong>${dayKm.toFixed(1)} km</strong></span>
+                  <span>·</span>
+                  <span>大眾運輸 <strong>${dayMin} 分鐘</strong></span>
+                  <button type="button" class="btn btn-sm btn-primary no-print" onclick="openStopModalNew(${dObj.dayNumber})">${SVG_ICONS.plus}<span>加入站點</span></button>
+                </div>
+              </div>
+              <div>${itemsHtml}</div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function syncFormValues() {
+      document.getElementById('tripTitleInput').value = state.title || '';
+      document.getElementById('startDateInput').value = state.startDate || '';
+      document.getElementById('defaultStartInput').value = state.defaultStartTime || '08:30';
+      document.getElementById('viewScopeSelect').value = state.viewScope || 'all';
+      document.getElementById('snapSelect').value = String(state.snapInterval);
+      document.getElementById('zoomSelect').value = String(state.zoomScale);
+      document.getElementById('rowHeightSelect').value = state.rowHeightMode || 'normal';
+      syncCascadeButtons();
+      syncDayNamingPanel();
+    }
+
+    function renderAll() {
+      renderDayTabs();
+      renderDayNamingGrid();
+
+      const scopedStops =
+        state.viewScope === 'single'
+          ? state.stops.filter((s) => Number(s.day) === Number(state.activeDay))
+          : state.stops.slice();
+      const conflictInfo = detectDayConflicts(scopedStops);
+
+      renderKpis(scopedStops, conflictInfo);
+      renderGanttOnly();
+      renderFlowOnly();
+      renderConsolidatedA4Sheet();
+    }
+
+    function initApp() {
+      mountStaticIcons();
+      syncFormValues();
+
+      document.getElementById('tripTitleInput').addEventListener('input', (e) => {
+        state.title = e.target.value;
+        persistState();
+        renderConsolidatedA4Sheet();
+      });
+
+      document.getElementById('startDateInput').addEventListener('change', (e) => {
+        state.startDate = e.target.value;
+        persistState();
+        renderAll();
+      });
+
+      document.getElementById('defaultStartInput').addEventListener('change', (e) => {
+        state.defaultStartTime = e.target.value || '08:30';
+        persistState();
+      });
+
+      document.getElementById('importJsonInput').addEventListener('change', handleImportJson);
+
+      document.getElementById('stopModal').addEventListener('click', (e) => {
+        if (e.target.id === 'stopModal') closeStopModal();
+      });
+
+      document.getElementById('transitDetailModal').addEventListener('click', (e) => {
+        if (e.target.id === 'transitDetailModal') closeTransitDetailModal();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeStopModal();
+          closeTransitDetailModal();
+        }
+      });
+
+      renderAll();
+    }
+
+    window.onload = initApp;
+  </script>
+</body>
+</html>
